@@ -1,0 +1,178 @@
+[
+ {
+  "id": "allan-gardens-conservatory",
+  "name": "Allan Gardens Conservatory",
+  "what": "Indoor botanical garden",
+  "address": "19 Horticultural Ave, Toronto, ON M5A 2P2",
+  "site": "https://www.toronto.ca/explore-enjoy/parks-recreation/places-spaces/beaches-gardens-attractions/gardens-and-horticulture/conservatories/allan-gardens-conservatory",
+  "at": [
+   43.6616533,
+   -79.3746251
+  ],
+  "each": 0,
+  "basis": "Free admission according to the City website.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "10:00",
+    "17:00"
+   ],
+   "2027-01-03": [
+    "10:00",
+    "17:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 60,
+  "about": [
+   "Five indoor greenhouses with tropical and arid plants",
+   "Free admission",
+   "Open daily, including winter"
+  ]
+ },
+ {
+  "id": "wynona",
+  "name": "Wynona",
+  "what": "Italian restaurant",
+  "address": "819 Gerrard Street East, Toronto, Ontario M4M 1Y8",
+  "site": "https://wynonatoronto.com/",
+  "at": [
+   43.6670755,
+   -79.3446015
+  ],
+  "each": 45,
+  "basis": "Menu mains are $27–$45; estimate for a main and tax.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "17:00",
+    "23:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 100,
+  "about": [
+   "Dinner service Monday through Saturday",
+   "Seasonal Italian menu with house-made pasta",
+   "Five-course shared menu $75 per guest",
+   "Website lists no Sunday service"
+  ]
+ },
+ {
+  "id": "evergreen-brick-works-free-public-skate",
+  "name": "Evergreen Brick Works Free Public Skate",
+  "what": "Outdoor skating rink",
+  "address": "550 Bayview Ave, Toronto, ON M4W 3X8",
+  "site": "https://www.evergreen.ca/evergreen-brick-work/activities/free-public-skate",
+  "at": [
+   43.7667987,
+   -79.3873787
+  ],
+  "each": 0,
+  "basis": "Public skating is free according to Evergreen's website.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "10:00",
+    "17:00"
+   ],
+   "2027-01-03": [
+    "10:00",
+    "17:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 60,
+  "about": [
+   "Outdoor skating rink in the gardens",
+   "Public skate is free",
+   "Skate rental availability should be checked with Evergreen"
+  ]
+ },
+ {
+  "id": "la-paella",
+  "name": "La Paella",
+  "what": "Spanish paella restaurant",
+  "address": "1146 Queen Street East, Toronto, ON M4M 1L1",
+  "site": "https://www.lapaella.ca/",
+  "at": [
+   43.6624624,
+   -79.334264
+  ],
+  "each": 65,
+  "basis": "Paella starts at $72 for two, plus likely shared tapas; rough estimate per person.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "17:00",
+    "22:00"
+   ],
+   "2027-01-03": [
+    "17:00",
+    "22:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 100,
+  "about": [
+   "Paella and Spanish tapas",
+   "Paellas are minimum two-person portions",
+   "Vegetarian mushroom paella listed",
+   "20% gratuity auto-added for groups of six or more"
+  ]
+ },
+ {
+  "id": "jimmie-simpson-park",
+  "name": "Jimmie Simpson Park",
+  "what": "Neighbourhood park",
+  "address": "870 Queen St E, Toronto, ON",
+  "site": "https://www.toronto.ca/explore-enjoy/parks-recreation/places-spaces/parks-and-recreation-facilities/location/?id=155",
+  "at": [
+   43.6616466,
+   -79.344742
+  ],
+  "each": 0,
+  "basis": "Park access is free; inferred from public City park access.",
+  "priceFrom": "guess",
+  "hours": {},
+  "hoursFrom": "guess",
+  "stayMinutes": 45,
+  "about": [
+   "Local park near Leslieville",
+   "Outdoor ice rink and sports facilities reported in directory results",
+   "No visit-time opening hours found on City page"
+  ]
+ },
+ {
+  "id": "nola-eatery-bar",
+  "name": "NOLA Eatery & Bar",
+  "what": "French-Italian restaurant",
+  "address": "1161 Queen Street East, Toronto, ON M4M 1L3",
+  "site": "https://nolaeateryandbar.com/leslieville-restaurant",
+  "at": [
+   43.6624384,
+   -79.3334455
+  ],
+  "each": 35,
+  "basis": "Site says cocktails under $17; meal cost estimated from a casual full-service menu.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "10:00",
+    "22:00"
+   ],
+   "2027-01-03": [
+    "10:00",
+    "21:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Patio is seasonal; outdoor availability in January is not guaranteed",
+   "French-Italian food and house-made pasta",
+   "Brunch on weekends",
+   "Step-free entrance and patio"
+  ]
+ }
+]

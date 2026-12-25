@@ -1,0 +1,31 @@
+[
+ {
+  "id": "dyce-global-board-game-cafe-shibuya",
+  "name": "DyCE Global Board Game Cafe Shibuya",
+  "what": "Board game cafe",
+  "address": "The Neat Aoyama Building 5F, 1-6-4 Shibuya, Shibuya-ku, Tokyo 150-0002, Japan",
+  "site": "https://www.dyce-boardgamecafe.com/en",
+  "at": null,
+  "each": 2400,
+  "basis": "Website lists weekend 2–5 hour play at ¥2,400 online-discount pricing, plus a required drink order.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "13:00",
+    "22:00"
+   ],
+   "2027-01-03": [
+    "13:00",
+    "22:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 180,
+  "about": [
+   "Board games and language-exchange events",
+   "New Year's period may use weekend pricing",
+   "The site lists a required one-drink or all-you-can-drink order",
+   "Saturday Jan 2 event scheduled 19:00–22:00"
+  ]
+ }
+]

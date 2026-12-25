@@ -1,0 +1,214 @@
+[
+ {
+  "id": "tokyo-station-fitzroy",
+  "name": "Tokyo Station Fitzroy",
+  "what": "Japanese restaurant",
+  "address": "221 Brunswick Street, Fitzroy VIC 3065, Australia",
+  "site": "https://www.tokyostationfitzroy.com.au/",
+  "at": [
+   -37.800815,
+   144.977868
+  ],
+  "each": 30,
+  "basis": "Estimated from a casual Japanese dinner; the website menu is available but no total meal price was established.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-01": [
+    "11:00",
+    "21:30"
+   ],
+   "2027-01-02": [
+    "11:00",
+    "21:30"
+   ],
+   "2027-01-03": [
+    "11:00",
+    "20:30"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 75,
+  "about": [
+   "Relaxed Japanese dining",
+   "Sushi, sashimi, ramen, rice bowls and curry",
+   "Website says dinner is served after 5:30pm",
+   "All-day menu available"
+  ]
+ },
+ {
+  "id": "farro-fitzroy",
+  "name": "Farro Fitzroy",
+  "what": "Spelt pizza restaurant",
+  "address": "301 Brunswick Street, Fitzroy VIC 3065, Australia",
+  "site": "https://farro.com.au/fitzroy/",
+  "at": [
+   -37.79801,
+   144.9783308
+  ],
+  "each": 38,
+  "basis": "Website pizzas are $25–$33; estimated one pizza and a modest share of sides/drink.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "23:59"
+   ],
+   "2027-01-03": [
+    "12:00",
+    "23:59"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Slow-fermented spelt pizza and fresh pasta",
+   "Vegetarian, vegan and gluten-free options",
+   "Website lists Sunday surcharge FAQ",
+   "Closed on New Year's Day per holiday notice"
+  ]
+ },
+ {
+  "id": "vegie-bar",
+  "name": "Vegie Bar",
+  "what": "Vegetarian vegan restaurant",
+  "address": "380 Brunswick Street, Fitzroy VIC 3065, Australia",
+  "site": "https://www.vegiebar.com.au/",
+  "at": [
+   -37.7958574,
+   144.9790602
+  ],
+  "each": 30,
+  "basis": "Rough casual dinner estimate; restaurant site did not expose menu prices in the page read.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-01": [
+    "11:30",
+    "22:00"
+   ],
+   "2027-01-02": [
+    "11:00",
+    "22:30"
+   ],
+   "2027-01-03": [
+    "11:00",
+    "22:00"
+   ]
+  },
+  "hoursFrom": "search",
+  "stayMinutes": 90,
+  "about": [
+   "Vegetarian and vegan menu",
+   "Global dishes, including pizzas, laksa and Asian-inspired plates",
+   "Walk-ins welcome; reservations also offered",
+   "Opening times from search results, exact late closing times may vary"
+  ]
+ },
+ {
+  "id": "hecho-en-mexico-fitzroy",
+  "name": "Hecho en Mexico Fitzroy",
+  "what": "Mexican restaurant",
+  "address": "326 Brunswick Street, Fitzroy VIC 3065, Australia",
+  "site": "https://hechoenmexico.com.au/fitzroy/",
+  "at": [
+   -37.7974856,
+   144.9788415
+  ],
+  "each": 35,
+  "basis": "Estimate for a main meal and drink; official site confirms menu styles but a regular dinner total was not shown.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-01": [
+    "12:30",
+    "23:00"
+   ],
+   "2027-01-02": [
+    "12:30",
+    "23:00"
+   ],
+   "2027-01-03": [
+    "12:30",
+    "23:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Tacos, burritos, mains and Mexican drinks",
+   "Vegetarian, vegan-friendly and gluten-free options",
+   "Indoor and outdoor seating",
+   "Official site lists daily trading hours"
+  ]
+ },
+ {
+  "id": "naked-for-satan",
+  "name": "Naked for Satan",
+  "what": "Tapas rooftop bar",
+  "address": "285 Brunswick Street, Fitzroy VIC 3065, Australia",
+  "site": "https://nakedforsatan.com.au/",
+  "at": [
+   -37.7988408,
+   144.9782369
+  ],
+  "each": 45,
+  "basis": "Estimated tapas and one drink; the exact dinner spend depends on sharing and drinks.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-01": [
+    "12:00",
+    "01:00"
+   ],
+   "2027-01-02": [
+    "12:00",
+    "01:00"
+   ],
+   "2027-01-03": [
+    "12:00",
+    "19:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 120,
+  "about": [
+   "Rooftop tapas, mains and city views",
+   "Downstairs has pizza and pool tables",
+   "Walk-ins welcome; rooftop bookings available",
+   "Sunday hours listed until 7pm"
+  ]
+ },
+ {
+  "id": "fitzroy-town-hall-hotel",
+  "name": "Fitzroy Town Hall Hotel",
+  "what": "Gastropub",
+  "address": "166 Johnston Street, Fitzroy VIC 3065, Australia",
+  "site": "https://www.fitzroytownhallhotel.com.au/restaurant-bar",
+  "at": [
+   -37.7987226,
+   144.9804701
+  ],
+  "each": 45,
+  "basis": "Estimated pub main and drink; website describes the menu but current menu pricing was not extracted.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-01": [
+    "11:00",
+    "23:59"
+   ],
+   "2027-01-02": [
+    "11:00",
+    "23:59"
+   ],
+   "2027-01-03": [
+    "11:00",
+    "23:59"
+   ]
+  },
+  "hoursFrom": "search",
+  "stayMinutes": 100,
+  "about": [
+   "Seasonal European-influenced pub food",
+   "Cosy, relaxed pub setting",
+   "Menu includes beef, seafood, wood BBQ and rotisserie",
+   "Hours sourced from search listings; check holiday trading closer to date"
+  ]
+ }
+]

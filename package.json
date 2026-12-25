@@ -1,0 +1,42 @@
+{
+  "name": "nodd",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Everyone privately says what works for them, and the group gets one plan they can all make.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import ./server/instrument.ts --watch server/index.ts --dev",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import ./server/instrument.ts server/index.ts",
+    "demo": "node --env-file-if-exists=.env --env-file=demo.env --disable-warning=ExperimentalWarning --import ./server/instrument.ts server/index.ts",
+    "wifi": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning --import ./server/instrument.ts server/index.ts --wifi",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "groups": "node --env-file-if-exists=.env --env-file=groups.env --disable-warning=ExperimentalWarning --import ./server/instrument.ts tools/run-groups.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@hono/node-server": "^2.2.0",
+    "@sentry/node": "^11.29.0",
+    "@sentry/react": "^11.29.0",
+    "hono": "^5.0.5",
+    "htmlparser2": "^12.0.0",
+    "openai": "^7.82.1",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

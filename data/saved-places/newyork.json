@@ -1,0 +1,190 @@
+[
+ {
+  "id": "pies-n-thighs",
+  "name": "Pies 'n' Thighs",
+  "what": "Southern comfort brunch",
+  "address": "166 S 4th St, Brooklyn, NY 11211",
+  "site": "https://www.piesnthighs.com/locations",
+  "at": [
+   40.7112166,
+   -73.9613452
+  ],
+  "each": 20,
+  "basis": "Website breakfast items start at $8 and egg breakfast is $12.50+, estimated meal with side/drink.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "10:00",
+    "23:00"
+   ],
+   "2027-01-03": [
+    "10:00",
+    "22:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 75,
+  "about": [
+   "Breakfast menu served 9 AM–4 PM",
+   "Breakfast includes biscuit, eggs, and sides",
+   "Casual southern-style comfort food"
+  ]
+ },
+ {
+  "id": "kellogg-s-diner",
+  "name": "Kellogg's Diner",
+  "what": "All-day diner brunch",
+  "address": "518 Metropolitan Ave, Brooklyn, NY 11211",
+  "site": "https://www.kelloggsdinernyc.com/",
+  "at": [
+   40.713895,
+   -73.95174
+  ],
+  "each": 25,
+  "basis": "Estimated typical diner brunch spend; website menu and hours checked, exact meal total varies.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "00:00",
+    "00:00"
+   ],
+   "2027-01-03": [
+    "00:00",
+    "00:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 60,
+  "about": [
+   "Open 24 hours daily per website",
+   "Serves day and night",
+   "Menu offers diner classics"
+  ]
+ },
+ {
+  "id": "le-crocodile",
+  "name": "Le Crocodile",
+  "what": "French brasserie brunch",
+  "address": "80 Wythe Ave, Brooklyn, NY 11249",
+  "site": "https://www.lecrocodile.com/brunch-menu",
+  "at": [
+   40.7219452,
+   -73.9580218
+  ],
+  "each": 40,
+  "basis": "Website brunch mains range $22–$39; estimated main and nonalcoholic drink.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "10:00",
+    "15:00"
+   ],
+   "2027-01-03": [
+    "10:00",
+    "15:00"
+   ]
+  },
+  "hoursFrom": "search",
+  "stayMinutes": 90,
+  "about": [
+   "Weekend brunch menu on website",
+   "French brasserie dishes",
+   "Brunch mains typically $22–$39",
+   "Upscale setting"
+  ]
+ },
+ {
+  "id": "win-son",
+  "name": "Win Son",
+  "what": "Taiwanese-American brunch",
+  "address": "159 Graham Ave, Brooklyn, NY 11206",
+  "site": "https://winsonbrooklyn.com/restaurant/brunch",
+  "at": [
+   40.7074472,
+   -73.9433955
+  ],
+  "each": 30,
+  "basis": "Website brunch menu lists small plates from $7 and buns/pancakes; estimate entree with drink.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "10:00",
+    "15:00"
+   ],
+   "2027-01-03": [
+    "10:00",
+    "15:00"
+   ]
+  },
+  "hoursFrom": "guess",
+  "stayMinutes": 90,
+  "about": [
+   "Taiwanese-American food",
+   "Brunch menu includes scallion pancakes and pork buns",
+   "Brunch schedule inferred from published weekend brunch listing"
+  ]
+ },
+ {
+  "id": "kokomo",
+  "name": "Kokomo",
+  "what": "Caribbean brunch",
+  "address": "65 Kent Ave, Brooklyn, NY 11249",
+  "site": "https://www.kokomonyc.com/frequently-asked-questions",
+  "at": [
+   40.7219904,
+   -73.9597438
+  ],
+  "each": 45,
+  "basis": "Official site lists unlimited brunch option at $35; estimate allowing an entree or other add-on.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "16:00"
+   ],
+   "2027-01-03": [
+    "11:00",
+    "18:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Caribbean-inspired brunch",
+   "Saturday brunch 12 PM–4 PM",
+   "Sunday Drunch 11 AM–6 PM",
+   "Website offers a $35 unlimited brunch option"
+  ]
+ },
+ {
+  "id": "sunday-in-brooklyn",
+  "name": "Sunday in Brooklyn",
+  "what": "American neighborhood brunch",
+  "address": "348 Wythe Ave, Brooklyn, NY 11249",
+  "site": "https://www.sundayinbrooklyn.com/brunch",
+  "at": [
+   40.7141954,
+   -73.9653382
+  ],
+  "each": 35,
+  "basis": "Official brunch menu lists pancakes at $18 single; estimated entree and drink.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "09:30",
+    "16:30"
+   ],
+   "2027-01-03": [
+    "09:30",
+    "16:30"
+   ]
+  },
+  "hoursFrom": "search",
+  "stayMinutes": 90,
+  "about": [
+   "Known for hazelnut-maple praline pancakes",
+   "Weekend brunch primarily walk-in per website FAQ",
+   "Menu has pancakes and American staples"
+  ]
+ }
+]

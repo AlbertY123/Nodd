@@ -1,0 +1,80 @@
+[
+ {
+  "id": "melbourne-easy",
+  "outcome": "on: Vegie Bar, 2027-01-02 18:00",
+  "seconds": 29.3,
+  "tokens": 101901
+ },
+ {
+  "id": "london-tight-money",
+  "outcome": "on: Shoreditch Balls, 2027-01-02 15:00",
+  "seconds": 5.7,
+  "tokens": 13153
+ },
+ {
+  "id": "melbourne-tight-money",
+  "outcome": "on: Tokyo Station Fitzroy, 2027-01-02 18:30",
+  "seconds": 7,
+  "tokens": 13225
+ },
+ {
+  "id": "melbourne-near-miss",
+  "outcome": "on: Tokyo Station Fitzroy, 2027-01-02 18:30",
+  "seconds": 7.4,
+  "tokens": 14333
+ },
+ {
+  "id": "london-near-miss",
+  "outcome": "on: Ted's Crazy Golf London, 2027-01-02 15:00",
+  "seconds": 7.6,
+  "tokens": 15487
+ },
+ {
+  "id": "newyork-tight-money",
+  "outcome": "on: Pies 'n' Thighs, 2027-01-02 10:00",
+  "seconds": 5,
+  "tokens": 11124
+ },
+ {
+  "id": "newyork-near-miss",
+  "outcome": "on: Pies 'n' Thighs, 2027-01-02 10:00",
+  "seconds": 7.6,
+  "tokens": 13372
+ },
+ {
+  "id": "tokyo-near-miss",
+  "outcome": "on: DyCE Global Board Game Cafe Shibuya, 2027-01-02 14:00",
+  "seconds": 8.7,
+  "tokens": 13379
+ },
+ {
+  "id": "lisbon-tight-money",
+  "outcome": "on: The Folks Sé, 2027-01-02 12:00",
+  "seconds": 4.9,
+  "tokens": 13522
+ },
+ {
+  "id": "lisbon-near-miss",
+  "outcome": "on: Alfama Rio, 2027-01-02 12:00",
+  "seconds": 7.6,
+  "tokens": 16765
+ },
+ {
+  "id": "toronto-tight-money",
+  "outcome": "on: Evergreen Brick Works Free Public Skate, 2027-01-02 12:00",
+  "seconds": 8.4,
+  "tokens": 12514
+ },
+ {
+  "id": "toronto-near-miss",
+  "outcome": "on: Jimmie Simpson Park, 2027-01-02 11:00",
+  "seconds": 8.5,
+  "tokens": 12611
+ },
+ {
+  "id": "tokyo-tight-money",
+  "outcome": "on: Shimokita Board Game Space – Table B, 2027-01-02 14:00",
+  "seconds": 48.6,
+  "tokens": 58428
+ }
+]

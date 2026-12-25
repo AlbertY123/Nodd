@@ -1,0 +1,182 @@
+[
+ {
+  "id": "melbourne-easy",
+  "outcome": "on: Vegie Bar, 2027-01-02 18:00",
+  "seconds": 41.7,
+  "tokens": 235423
+ },
+ {
+  "id": "london-easy",
+  "outcome": "on: Ted’s Crazy Golf London, 2027-01-02 15:00",
+  "seconds": 65.4,
+  "tokens": 342235
+ },
+ {
+  "id": "tokyo-easy",
+  "outcome": "no plan",
+  "seconds": 65.4,
+  "tokens": 155646
+ },
+ {
+  "id": "newyork-easy",
+  "outcome": "on: Kellogg's Diner, 2027-01-02 11:00",
+  "seconds": 53,
+  "tokens": 199561
+ },
+ {
+  "id": "lisbon-easy",
+  "outcome": "on: Memmo Alfama — Terrace, 2027-01-02 12:00",
+  "seconds": 30.7,
+  "tokens": 121647
+ },
+ {
+  "id": "toronto-easy",
+  "outcome": "on: Riverdale Park East, 2027-01-02 11:00",
+  "seconds": 47.1,
+  "tokens": 61783
+ },
+ {
+  "id": "melbourne-no-shared-time",
+  "outcome": "no plan",
+  "seconds": 0.1,
+  "tokens": 0
+ },
+ {
+  "id": "melbourne-near-miss",
+  "outcome": "no plan",
+  "seconds": 58.3,
+  "tokens": 116656
+ },
+ {
+  "id": "london-no-shared-time",
+  "outcome": "no plan",
+  "seconds": 0.1,
+  "tokens": 0
+ },
+ {
+  "id": "london-near-miss",
+  "outcome": "on: Flight Club Shoreditch, 2027-01-02 15:00",
+  "seconds": 16.6,
+  "tokens": 15897
+ },
+ {
+  "id": "melbourne-tight-money",
+  "outcome": "no plan",
+  "seconds": 85.9,
+  "tokens": 136607
+ },
+ {
+  "id": "london-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 28.2,
+  "tokens": 36605
+ },
+ {
+  "id": "tokyo-no-shared-time",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ },
+ {
+  "id": "melbourne-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 104,
+  "tokens": 107694
+ },
+ {
+  "id": "london-tight-money",
+  "outcome": "no plan",
+  "seconds": 104.6,
+  "tokens": 208878
+ },
+ {
+  "id": "tokyo-tight-money",
+  "outcome": "no plan",
+  "seconds": 56.6,
+  "tokens": 78942
+ },
+ {
+  "id": "newyork-no-shared-time",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ },
+ {
+  "id": "tokyo-near-miss",
+  "outcome": "no plan",
+  "seconds": 45.1,
+  "tokens": 48380
+ },
+ {
+  "id": "newyork-near-miss",
+  "outcome": "on: Kellogg's Diner, 2027-01-02 11:00",
+  "seconds": 9.3,
+  "tokens": 8865
+ },
+ {
+  "id": "newyork-tight-money",
+  "outcome": "no plan",
+  "seconds": 64.5,
+  "tokens": 71856
+ },
+ {
+  "id": "lisbon-no-shared-time",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ },
+ {
+  "id": "newyork-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 22.3,
+  "tokens": 28618
+ },
+ {
+  "id": "tokyo-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 79.2,
+  "tokens": 502846
+ },
+ {
+  "id": "lisbon-near-miss",
+  "outcome": "on: The Folks Blue Street, 2027-01-02 13:00",
+  "seconds": 17.7,
+  "tokens": 33376
+ },
+ {
+  "id": "toronto-no-shared-time",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ },
+ {
+  "id": "toronto-tight-money",
+  "outcome": "on: Allan Gardens Conservatory, 2027-01-02 12:00",
+  "seconds": 6.2,
+  "tokens": 9974
+ },
+ {
+  "id": "toronto-near-miss",
+  "outcome": "on: Jimmie Simpson Park, 2027-01-02 12:00",
+  "seconds": 7.1,
+  "tokens": 9281
+ },
+ {
+  "id": "lisbon-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 46.2,
+  "tokens": 91703
+ },
+ {
+  "id": "lisbon-tight-money",
+  "outcome": "no plan",
+  "seconds": 70.7,
+  "tokens": 193370
+ },
+ {
+  "id": "toronto-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 51.3,
+  "tokens": 119851
+ }
+]

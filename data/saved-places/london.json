@@ -1,0 +1,200 @@
+[
+ {
+  "id": "shoreditch-balls",
+  "name": "Shoreditch Balls",
+  "what": "Crazy golf bar",
+  "address": "333 Old Street, London EC1V 9LE",
+  "site": "https://www.shoreditchballs.com/bookings",
+  "at": [
+   51.5271817,
+   -0.0804212
+  ],
+  "each": 9,
+  "basis": "Website says off-peak golf from £8.50 per person; walk-in prices vary.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "03:00"
+   ],
+   "2027-01-03": [
+    "12:00",
+    "23:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 75,
+  "about": [
+   "Two-floor, off-the-wall crazy golf",
+   "Off-peak price from £8.50 per person",
+   "Drinks add-on from £6.50",
+   "Site lists Saturday and Sunday hours",
+   "Website has dated closure notice only through Jan 1"
+  ]
+ },
+ {
+  "id": "roxy-ball-room-old-street",
+  "name": "Roxy Ball Room Old Street",
+  "what": "Games and activity bar",
+  "address": "241 Old Street, London EC1V 9EY",
+  "site": "https://roxyleisure.co.uk/location/london-old-street/",
+  "at": [
+   51.5265444,
+   -0.084316
+  ],
+  "each": 14,
+  "basis": "Website lists single activities from £12–£14 per person/hour; estimate £14 for one activity.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "01:00"
+   ],
+   "2027-01-03": [
+    "12:00",
+    "22:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Duck-pin bowling, tech darts, shuffle and karaoke",
+   "Mix-and-match 2 activities listed at £21/person",
+   "Saturday karaoke minimum four people",
+   "Ground-floor entry; some stairs and accessible lift",
+   "Darts and karaoke add to the silly group-game vibe"
+  ]
+ },
+ {
+  "id": "flight-club-shoreditch",
+  "name": "Flight Club Shoreditch",
+  "what": "Social darts bar",
+  "address": "2a Worship Street, London EC2A 2AH",
+  "site": "https://flightclubdarts.com/uk/london-shoreditch/",
+  "at": [
+   51.5219828,
+   -0.0864063
+  ],
+  "each": 10,
+  "basis": "Website advertises social darts from £10 per person.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "11:00",
+    "02:00"
+   ],
+   "2027-01-03": [
+    "11:00",
+    "00:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Tech-enabled darts with seven multiplayer games",
+   "Fairground-themed decor and highlights video",
+   "Food and drinks delivered to your playing area",
+   "Groups of 2–36",
+   "Times shown are festive hours ending Jan 1; regular weekend schedule may differ"
+  ]
+ },
+ {
+  "id": "nq64-shoreditch",
+  "name": "NQ64 Shoreditch",
+  "what": "Retro arcade bar",
+  "address": "256–260 Old Street, London EC1V 9DD",
+  "site": "https://nq64.co.uk/shoreditch/",
+  "at": [
+   51.5260227,
+   -0.0854987
+  ],
+  "each": 11,
+  "basis": "Official FAQ search result says 15 arcade tokens cost £10.50; Saturday entry charge is additional £5–£10.",
+  "priceFrom": "search",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "03:00"
+   ],
+   "2027-01-03": [
+    "11:00",
+    "02:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "45 arcade machines, pinball and retro consoles",
+   "Console games free to play",
+   "18+ except Sunday 11am–3pm",
+   "Saturday door charge £5–£10 per official FAQ",
+   "Arcade tokens sold separately"
+  ]
+ },
+ {
+  "id": "escape-plan-shoreditch",
+  "name": "Escape Plan Shoreditch",
+  "what": "Escape room",
+  "address": "Rich Mix, 35–47 Bethnal Green Road, London E1 6LA",
+  "site": "https://escapeplanltd.com/your-visit/",
+  "at": [
+   51.5244023,
+   -0.0733464
+  ],
+  "each": 25,
+  "basis": "Website lists £25 per person for groups of five or more.",
+  "priceFrom": "website",
+  "hours": {
+   "2027-01-02": [
+    "11:00",
+    "22:00"
+   ],
+   "2027-01-03": [
+    "11:00",
+    "22:00"
+   ]
+  },
+  "hoursFrom": "guess",
+  "stayMinutes": 90,
+  "about": [
+   "Four themed escape missions, typically 60 minutes",
+   "Games accommodate different team sizes",
+   "Website offers sessions on weekends; exact operating hours not specified",
+   "Under-14s must be accompanied",
+   "Very close to Shoreditch High Street station"
+  ]
+ },
+ {
+  "id": "ted-s-crazy-golf-london",
+  "name": "Ted's Crazy Golf London",
+  "what": "Themed mini golf",
+  "address": "78 Great Eastern Street, London EC2A 3JL",
+  "site": "https://tedscrazygolf.co.uk/london/",
+  "at": [
+   51.5253729,
+   -0.0821985
+  ],
+  "each": 12,
+  "basis": "Estimated from typical indoor London crazy-golf ticket pricing; the official site page did not display a price.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "23:30"
+   ],
+   "2027-01-03": [
+    "12:00",
+    "21:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 75,
+  "about": [
+   "Two 9-hole creepy, retro-toy-themed courses",
+   "On-site diner, pizzas, hot dogs and milkshakes",
+   "Official site gives New Year opening hours for Jan 2–3",
+   "Last golf starts one hour before closing",
+   "Price not shown on the official pages checked"
+  ]
+ }
+]

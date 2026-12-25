@@ -1,0 +1,26 @@
+[
+ {
+  "id": "melbourne-no-shared-time",
+  "outcome": "no plan",
+  "seconds": 12.8,
+  "tokens": 7425
+ },
+ {
+  "id": "melbourne-tight-money",
+  "outcome": "no plan",
+  "seconds": 64.6,
+  "tokens": 164552
+ },
+ {
+  "id": "melbourne-near-miss",
+  "outcome": "no plan",
+  "seconds": 69,
+  "tokens": 133557
+ },
+ {
+  "id": "melbourne-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 92.7,
+  "tokens": 252377
+ }
+]

@@ -1,0 +1,44 @@
+[
+ {
+  "id": "tokyo-easy",
+  "outcome": "on: DyCE Global Board Game Cafe Shibuya, 2027-01-02 14:00",
+  "seconds": 44.2,
+  "tokens": 251048
+ },
+ {
+  "id": "tokyo-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 19.3,
+  "tokens": 51391
+ },
+ {
+  "id": "london-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 59.4,
+  "tokens": 238590
+ },
+ {
+  "id": "newyork-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 60.2,
+  "tokens": 133040
+ },
+ {
+  "id": "melbourne-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 72,
+  "tokens": 239032
+ },
+ {
+  "id": "lisbon-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 54.9,
+  "tokens": 168484
+ },
+ {
+  "id": "toronto-touchy-reasons",
+  "outcome": "no plan",
+  "seconds": 44.4,
+  "tokens": 81940
+ }
+]

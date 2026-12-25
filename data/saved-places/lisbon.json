@@ -1,0 +1,222 @@
+[
+ {
+  "id": "sol-restaurante-jardim",
+  "name": "Sol Restaurante & Jardim",
+  "what": "Portuguese terrace restaurant",
+  "address": "Largo das Portas do Sol, Beco de Santa Helena, 1100-411 Lisboa, Portugal",
+  "site": "https://portasdosol.pt/sol/",
+  "at": [
+   38.7119437,
+   -9.1300108
+  ],
+  "each": 35,
+  "basis": "Typical meal estimate because the website provides no regular menu prices; its advertised €93+VAT price is specifically for New Year’s Eve.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "10:00",
+    "22:00"
+   ],
+   "2027-01-03": [
+    "10:00",
+    "22:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 120,
+  "about": [
+   "Portuguese dishes and sharing plates; terrace above the Tagus.",
+   "Website gives seasonal low-season hours 10:00–22:00, kitchen until 21:00.",
+   "Website address and opening hours confirmed.",
+   "Regular menu prices weren’t provided on the page; cost estimate is a guess."
+  ]
+ },
+ {
+  "id": "memmo-alfama-wine-bar-terrace",
+  "name": "Memmo Alfama Wine Bar & Terrace",
+  "what": "Rooftop tapas and drinks",
+  "address": "Travessa das Merceeiras 27, Alfama, 1100-348 Lisboa, Portugal",
+  "site": "https://www.memmohotels.com/alfama/m/eat-and-drink",
+  "at": [
+   38.7101661,
+   -9.1311127
+  ],
+  "each": 35,
+  "basis": "Estimated moderate share of tapas and a drink; website describes tapas, wines and cocktails but doesn’t expose regular menu prices in page text.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "23:00"
+   ],
+   "2027-01-03": [
+    "12:00",
+    "23:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 120,
+  "about": [
+   "Tapas and cocktails with views over Alfama rooftops and the Tagus.",
+   "Website says open daily noon–23:00.",
+   "Terrace is 16+ only.",
+   "Website address and availability confirmed."
+  ]
+ },
+ {
+  "id": "the-folks-alfama",
+  "name": "The Folks Alfama",
+  "what": "Specialty coffee and brunch",
+  "address": "Rua de São Tomé 27, 1100-466 Lisboa, Portugal",
+  "site": "https://thefolks.pt/pages/our-locations-the-folks-specialty-coffee-in-lisbon",
+  "at": [
+   38.7135848,
+   -9.1305633
+  ],
+  "each": 18,
+  "basis": "Estimated brunch and coffee spend; official site identifies specialty coffee and brunch but the location page has no prices.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "08:00",
+    "16:00"
+   ],
+   "2027-01-03": [
+    "08:00",
+    "16:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Terrace beneath an old tree with views above the rooftops.",
+   "Official site says open daily 08:00–16:00.",
+   "Specialty coffee and brunch since 2022.",
+   "Not a full-service long lunch, but an inexpensive relaxed daytime alternative."
+  ]
+ },
+ {
+  "id": "alfama-rio",
+  "name": "Alfama Rio",
+  "what": "Portuguese riverside restaurant",
+  "address": "Largo do Terreiro do Trigo 21, 1100-603 Lisboa, Portugal",
+  "site": "https://alfama-rio.eatbu.com/?lang=en",
+  "at": [
+   38.7101637,
+   -9.1292665
+  ],
+  "each": 22,
+  "basis": "Estimated meal price; official website lists no menu pricing.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "08:00",
+    "23:00"
+   ],
+   "2027-01-03": "closed"
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 105,
+  "about": [
+   "Website describes its concept as Alfama on one side and the Tagus on the other.",
+   "Official site lists Saturday 08:00–23:00 and Sunday closed.",
+   "Budget price estimate only; no official price list found."
+  ]
+ },
+ {
+  "id": "the-folks-se",
+  "name": "The Folks Sé",
+  "what": "Specialty coffee café",
+  "address": "Rua das Pedras Negras 7, 1100-534 Lisboa, Portugal",
+  "site": "https://thefolks.pt/pages/our-locations-the-folks-specialty-coffee-in-lisbon",
+  "at": [
+   38.7103816,
+   -9.1339623
+  ],
+  "each": 15,
+  "basis": "Estimated coffee and light bite; the official site doesn’t list prices on location page.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "08:00",
+    "17:00"
+   ],
+   "2027-01-03": [
+    "08:00",
+    "17:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 75,
+  "about": [
+   "View of the Sé Cathedral; tram 28 passes outside.",
+   "Official website lists daily hours 08:00–17:00.",
+   "Cheaper, casual option rather than a destination meal.",
+   "Price estimate is a guess; no menu prices in location page."
+  ]
+ },
+ {
+  "id": "the-folks-blue-street",
+  "name": "The Folks Blue Street",
+  "what": "Terrace coffee café",
+  "address": "Rua dos Bacalhoeiros 113, 1100-389 Lisboa, Portugal",
+  "site": "https://thefolks.pt/pages/our-locations-the-folks-specialty-coffee-in-lisbon",
+  "at": [
+   38.7092401,
+   -9.1346565
+  ],
+  "each": 16,
+  "basis": "Estimated coffee and light bite; official location page gives no price list.",
+  "priceFrom": "guess",
+  "hours": {
+   "2027-01-02": [
+    "08:00",
+    "17:00"
+   ],
+   "2027-01-03": [
+    "08:00",
+    "17:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 75,
+  "about": [
+   "Shaded terrace by the river, according to the official location description.",
+   "Official site lists daily hours 08:00–17:00.",
+   "Casual low-cost option; more of a café stop than an extended restaurant lunch.",
+   "Prices are estimated because regular menu prices weren’t shown on the official location page."
+  ]
+ },
+ {
+  "id": "princesa-do-castelo",
+  "name": "Princesa do Castelo",
+  "what": "Vegetarian restaurant",
+  "address": "Rua do Salvador 64A, 1100-466 Lisboa, Portugal",
+  "site": "https://princesadocastelo.wixsite.com/vegetarian-vegan",
+  "at": [
+   38.7142473,
+   -9.1306242
+  ],
+  "each": 16,
+  "basis": "€12–18 estimate from search result; the restaurant's own site gives no prices.",
+  "priceFrom": "search",
+  "hours": {
+   "2027-01-02": [
+    "12:00",
+    "23:00"
+   ],
+   "2027-01-03": [
+    "12:00",
+    "23:00"
+   ]
+  },
+  "hoursFrom": "website",
+  "stayMinutes": 90,
+  "about": [
+   "Restaurant-owned site confirms homemade vegan and vegetarian dishes.",
+   "Opening hours listed as Tuesday–Sunday, 12:00–23:00.",
+   "Search result estimates meals at €12–18; not on the restaurant's site.",
+   "No view is confirmed on its site."
+  ]
+ }
+]
