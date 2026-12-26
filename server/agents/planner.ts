@@ -6,7 +6,7 @@ import type { Helps, Reply } from "./friend.ts";
 
 /** A place nobody ruled out in the secret vote, and the start times that suit everyone. */
 export interface Shortlisted { place: Place; starts: { date: string; start: string }[]; toCheck: number }
-export interface PlannerBrief { what: string; where: Spot; days: string[]; currency: Currency; friends: number; wishes: string[]; shortlist: Shortlisted[]; votedOn: number; keep: Pick | null; keepWhy?: "place" | "person" }
+export interface PlannerBrief { what: string; where: Spot; days: string[]; currency: Currency; friends: number; shortlist: Shortlisted[]; votedOn: number; keep: Pick | null; keepWhy?: "place" | "person" }
 export interface PlannerHands {
   /** Every friend's agent answers. The order is shuffled, so nobody's answer can be told apart. */
   ask(place: Place, pick: Pick): Promise<Heard[]>;
@@ -14,7 +14,7 @@ export interface PlannerHands {
   /** False once a place depends on asking someone who has already been asked enough. */
   stillOpen(place: Place): boolean;
   /** Sends the scout out again, then holds another vote. */
-  lookForMore(request: string): Promise<Shortlisted[]>;
+  lookForMore(): Promise<Shortlisted[]>;
 }
 export interface Heard { answer: Reply["answer"]; would_help: Helps }
 
@@ -41,10 +41,10 @@ export async function makePlan(model: Model, brief: PlannerBrief, hands: Planner
   Vote: ${toCheck ? `nobody said no, ${toCheck} would check with their person first` : "works for everyone"}. Starts that suit everyone: ${times.join("; ")}`;
   };
 
-  const pickFields = { place_id: str("The id at the start of the line"), date: { type: "string", enum: brief.days }, start: str("Start time as HH:MM, 24 hour") };
+  // Places are picked from a list, not typed. Typed names came back with look-alike letters and invisible spaces in them.
+  const pickFields = () => object({ place_id: { type: "string", enum: shortlist.map(({ place }) => place.id) }, date: { type: "string", enum: brief.days }, start: str("Start time as HH:MM, 24 hour") });
   const check = (args: { place_id: string; date: string; start: string }): { place: Place; pick: Pick } | { problem: string } => {
-    const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-    const found = shortlist.find(({ place: p }) => p.id === args.place_id) ?? shortlist.find(({ place: p }) => plain(p.name) === plain(args.place_id) || plain(p.id) === plain(args.place_id));
+    const found = shortlist.find(({ place }) => place.id === args.place_id);
     if (!found) return { problem: "That place isn't on the shortlist" };
     if (!isClock(args.start)) return { problem: "Write the time as HH:MM" };
     if (!found.starts.some((s) => s.date === args.date && s.start === args.start)) return { problem: "That time doesn't suit everyone. Use one listed next to the place" };
@@ -55,7 +55,8 @@ export async function makePlan(model: Model, brief: PlannerBrief, hands: Planner
     {
       name: "ask_everyone",
       description: "Suggest one place and time to every friend's agent. You hear how many said nod, nearly and no.",
-      parameters: object(pickFields),
+      parameters: pickFields,
+      ready: () => shortlist.length > 0,
       run: async (args) => {
         const checked = check(args);
         if ("problem" in checked) return checked;
@@ -77,7 +78,8 @@ export async function makePlan(model: Model, brief: PlannerBrief, hands: Planner
     {
       name: "quiet_ask",
       description: "For a plan nobody said no to. The agents who said nearly each ask their own person, privately, if it's OK.",
-      parameters: object(pickFields),
+      parameters: pickFields,
+      ready: () => shortlist.length > 0,
       run: async (args) => {
         const checked = check(args);
         if ("problem" in checked) return checked;
@@ -92,19 +94,22 @@ export async function makePlan(model: Model, brief: PlannerBrief, hands: Planner
     {
       name: "look_for_more_places",
       description: "Send the scout out for a few more places, then hold another secret vote. Can be used once.",
-      parameters: object({ request: str("What kind of place to look for. Describe the place, never a person.") }),
-      run: async ({ request }) => {
+      parameters: object({}),
+      ready: () => !lookedAgain,
+      run: async () => {
         if (lookedAgain) return { problem: "The scout has already been out twice" };
         lookedAgain = true;
-        const more = await hands.lookForMore(request);
-        shortlist.push(...more.filter(({ place }) => hands.stillOpen(place)));
+        // Only say a place is on the shortlist if it is. This used to list places it had just thrown away.
+        const more = (await hands.lookForMore()).filter(({ place }) => hands.stillOpen(place));
+        shortlist.push(...more);
         return { new_on_the_shortlist: more.map(describe).join("\n") || "None got through the vote", rounds_left: roundsLeft() };
       },
     },
     {
       name: "announce_plan",
       description: "Everyone has nodded to this exact plan, so it's on.",
-      parameters: object(pickFields),
+      parameters: pickFields,
+      ready: () => shortlist.length > 0,
       run: async (args) => {
         const checked = check(args);
         if ("problem" in checked) return checked;
@@ -138,7 +143,6 @@ Pick the place and time from the shortlist most likely to suit the whole group a
 If the shortlist is empty or used up, use look_for_more_places, which you can do once. If nothing works after that, give_up. Never settle for a plan someone said no to.${brief.keep ? "\nThere was already a plan, so change as little as you can. Keep the same day and time if possible." : ""}`,
     input: `They want: ${brief.what}, around ${brief.where.label}
 ${brief.friends} friends. Days: ${brief.days.map((d) => `${dayName(d)} ${d}`).join(", ")}
-The group's wish list, with no names on it: ${brief.wishes.join("; ") || "nothing extra"}
 ${brief.keep ? `The plan was ${brief.keepWhy === "person" ? `${brief.keep.placeId}, ` : ""}${brief.keep.date} at ${clockLabel(brief.keep.start)}, but ${brief.keepWhy === "person" ? "it no longer suits everyone" : "that place has fallen through"}.\n` : ""}
 Shortlist, ${shortlist.length} of the ${brief.votedOn} places we found:
 ${shortlist.map(describe).join("\n") || "Empty. Every place was ruled out by someone."}`,

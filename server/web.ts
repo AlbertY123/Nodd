@@ -10,8 +10,11 @@ import type { Spot } from "./types.ts";
 export interface Found { title: string; url: string; about: string }
 export interface Page { title: string; url: string; text: string; links: { text: string; url: string }[]; readWith?: "quick read" | "browser" }
 export interface Web {
-  search(query: string, near: Spot): Promise<Found[]>;
+  /** "usual" marks a search every group gets, whoever is in it. */
+  search(query: string, near: Spot, kind?: "usual"): Promise<Found[]>;
   open(url: string): Promise<Page>;
+  /** Has this website already turned us away during this plan? */
+  refused?(url: string): boolean;
   close(): Promise<void>;
 }
 
@@ -33,6 +36,8 @@ export async function assertPublic(address: string): Promise<void> {
 
 // ---------- search ----------
 
+class OutOfSearches extends Error {}
+
 async function tavily(query: string): Promise<Found[]> {
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
@@ -40,6 +45,7 @@ async function tavily(query: string): Promise<Found[]> {
     body: JSON.stringify({ query, max_results: 10, search_depth: "basic" }),
     signal: AbortSignal.timeout(15_000),
   });
+  if ([429, 432, 433].includes(response.status)) throw new OutOfSearches("The free searches have run out");
   if (!response.ok) throw new Error(`Search failed (${response.status})`);
   const data = (await response.json()) as { results: { title: string; url: string; content: string }[] };
   return data.results.map((r) => ({ title: r.title, url: r.url, about: r.content.slice(0, 300) }));
@@ -91,7 +97,7 @@ function tidy(text: string): string {
 }
 
 function shape(title: string, url: string, text: string, links: Page["links"], readWith: Page["readWith"]): Page {
-  const useful = links.filter((l, i) => l.text && l.url.startsWith("http") && l.url !== url && USEFUL_LINK.test(`${l.text} ${l.url}`) && links.findIndex((o) => o.url === l.url) === i);
+  const useful = links.filter((l, i) => l.text && l.url.startsWith("http") && !/\.pdf\b/i.test(l.url) && l.url !== url && USEFUL_LINK.test(`${l.text} ${l.url}`) && links.findIndex((o) => o.url === l.url) === i);
   return { title: title.trim(), url, text: tidy(text), links: useful.slice(0, LINK_LIMIT), readWith };
 }
 
@@ -100,6 +106,9 @@ const SKIP = new Set(["script", "style", "noscript", "svg", "template", "iframe"
 const INLINE = new Set(["a", "abbr", "b", "bdi", "em", "font", "i", "mark", "small", "span", "strong", "sub", "sup", "u"]);
 /** A clock time or a price. Without either, the page probably fills itself in later and needs a browser. */
 const HAS_FACTS = /\d{1,2}[:.]\d{2}|\d\s?(am|pm)\b|[$£€¥]\s?\d|\d\s?[円€時]/i;
+
+/** There's no point trying this one in a browser. */
+class Unreadable extends Error {}
 
 /** Reads the page without a browser. Returns null when it needs one. */
 async function quickRead(address: string): Promise<Page | null> {
@@ -116,7 +125,8 @@ async function quickRead(address: string): Promise<Page | null> {
     const type = response.headers.get("content-type") ?? "";
     if (!response.ok || !response.body || !type.includes("html")) {
       await response.body?.cancel();
-      if (response.status === 404 || response.status === 410) throw new Error(`The page answered ${response.status}`);
+      if (response.status === 404 || response.status === 410) throw new Unreadable(`The page answered ${response.status}`);
+      if (type.includes("pdf")) throw new Unreadable("It's a PDF, not a web page");
       return null;
     }
     const chunks: Uint8Array[] = [];
@@ -190,12 +200,19 @@ export function realWeb(): Web {
     }));
 
   return {
-    search: (query, near) => (process.env.TAVILY_API_KEY ? tavily(query) : openAiSearch((client ??= new OpenAI()), query, near)),
+    async search(query, near) {
+      const withOpenAi = () => openAiSearch((client ??= new OpenAI()), query, near);
+      if (!process.env.TAVILY_API_KEY) return withOpenAi();
+      return tavily(query).catch((error) => {
+        if (error instanceof OutOfSearches) return withOpenAi();
+        throw error;
+      });
+    },
 
     async open(address) {
       await assertPublic(address);
       const quick = await quickRead(address).catch((error: Error) => {
-        if (error.message.startsWith("The page answered")) throw error;
+        if (error instanceof Unreadable) throw error;
         return null;
       });
       if (quick) return quick;

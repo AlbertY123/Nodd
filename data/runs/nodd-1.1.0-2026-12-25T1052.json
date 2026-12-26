@@ -1,0 +1,74 @@
+[
+ {
+  "id": "fresh-bex",
+  "outcome": "on: Rice Queen Oriental Diner and Bar, 2027-01-02 19:00",
+  "seconds": 18.5,
+  "tokens": 67534
+ },
+ {
+  "id": "fresh-sydney",
+  "outcome": "on: Cafe Newtown, 2027-01-02 12:30",
+  "seconds": 36.4,
+  "tokens": 66524
+ },
+ {
+  "id": "fresh-edinburgh",
+  "outcome": "on: Leith Depot, 2027-01-02 19:00",
+  "seconds": 19.3,
+  "tokens": 41493
+ },
+ {
+  "id": "fresh-berlin",
+  "outcome": "on: Seerose, 2027-01-02 19:00",
+  "seconds": 21.6,
+  "tokens": 69078
+ },
+ {
+  "id": "fresh-chicago",
+  "outcome": "on: Reno, 2027-01-02 12:00",
+  "seconds": 23.8,
+  "tokens": 66018
+ },
+ {
+  "id": "fresh-vancouver",
+  "outcome": "on: VanDusen Botanical Garden, 2027-01-02 11:00",
+  "seconds": 74,
+  "tokens": 98183
+ },
+ {
+  "id": "fresh-auckland",
+  "outcome": "on: Honey Cafe Ponsonby, 2027-01-02 12:30",
+  "seconds": 18.2,
+  "tokens": 68964
+ },
+ {
+  "id": "fresh-barcelona",
+  "outcome": "on: Bar Bodega Quimet, 2027-01-02 20:00",
+  "seconds": 27.8,
+  "tokens": 72254
+ },
+ {
+  "id": "fresh-amsterdam",
+  "outcome": "on: Aloha Amsterdam, 2027-01-02 14:00",
+  "seconds": 41.9,
+  "tokens": 82208
+ },
+ {
+  "id": "fresh-dublin",
+  "outcome": "on: Walsh's of Stoneybatter, 2027-01-02 18:00",
+  "seconds": 20.6,
+  "tokens": 70121
+ },
+ {
+  "id": "fresh-singapore",
+  "outcome": "on: Tiong Bahru Food Centre, 2027-01-02 18:00",
+  "seconds": 32.1,
+  "tokens": 49804
+ },
+ {
+  "id": "fresh-leeds",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ }
+]

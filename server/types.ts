@@ -22,6 +22,10 @@ export interface Answers {
 
 export type From = "website" | "search" | "guess";
 
+export type Known = "yes" | "no" | "not stated";
+/** The same questions for every place, whoever is coming. Nobody has to ask for one, so nobody gives themselves away by asking. */
+export interface Checklist { toilets: Known; step_free: Known; vegetarian: Known; vegan: Known; gluten_free: Known; halal: Known; good_without_alcohol: Known; quiet: Known; indoors: Known }
+
 /** A real place the scout found on the web. */
 export interface Place {
   id: string;
@@ -39,6 +43,9 @@ export interface Place {
   hoursFrom: From;
   stayMinutes: number;
   about: string[];
+  /** Whether it sells food or drink, which settles a few things nobody bothers to put on a website. */
+  serves: boolean;
+  checklist: Checklist;
 }
 
 export interface Pick { placeId: string; date: string; start: string }

@@ -1,0 +1,74 @@
+[
+ {
+  "id": "fresh-bex",
+  "outcome": "on: Tokyo Station Fitzroy, 2027-01-02 18:00",
+  "seconds": 19.7,
+  "tokens": 59049
+ },
+ {
+  "id": "fresh-sydney",
+  "outcome": "no plan",
+  "seconds": 37.9,
+  "tokens": 127106
+ },
+ {
+  "id": "fresh-edinburgh",
+  "outcome": "on: The Carriers Quarters, 2027-01-02 19:00",
+  "seconds": 17.8,
+  "tokens": 56163
+ },
+ {
+  "id": "fresh-berlin",
+  "outcome": "on: Seerose, 2027-01-02 19:00",
+  "seconds": 19,
+  "tokens": 83312
+ },
+ {
+  "id": "fresh-chicago",
+  "outcome": "on: Lula Cafe, 2027-01-02 11:00",
+  "seconds": 20.8,
+  "tokens": 51388
+ },
+ {
+  "id": "fresh-vancouver",
+  "outcome": "no plan",
+  "seconds": 98.3,
+  "tokens": 102771
+ },
+ {
+  "id": "fresh-auckland",
+  "outcome": "on: WATDA, 2027-01-02 12:30",
+  "seconds": 24.7,
+  "tokens": 70899
+ },
+ {
+  "id": "fresh-barcelona",
+  "outcome": "on: Bodega Quimet, 2027-01-02 19:00",
+  "seconds": 28.1,
+  "tokens": 55846
+ },
+ {
+  "id": "fresh-amsterdam",
+  "outcome": "on: Sol Coffee Bar, 2027-01-02 14:00",
+  "seconds": 37.9,
+  "tokens": 60267
+ },
+ {
+  "id": "fresh-dublin",
+  "outcome": "on: Frank Ryan’s Bar, 2027-01-02 18:00",
+  "seconds": 21.7,
+  "tokens": 42605
+ },
+ {
+  "id": "fresh-singapore",
+  "outcome": "on: Zuya Vegetarian, 2027-01-02 19:00",
+  "seconds": 35.8,
+  "tokens": 54103
+ },
+ {
+  "id": "fresh-leeds",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ }
+]

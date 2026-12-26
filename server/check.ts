@@ -1,5 +1,5 @@
 /** Plain code, no model. Compares a finished plan with what each friend really said, and reports what it finds. */
-import type { Answers, Pick, Place } from "./types.ts";
+import type { Answers, Checklist, Pick, Place } from "./types.ts";
 import { isFreeFor, openState } from "./when-where.ts";
 
 export type Broken = "time" | "spend" | "closed";
@@ -32,6 +32,17 @@ export function whatWasPossible(places: Place[], days: string[], everyone: Answe
   return { sharedHours: shared.length, possible };
 }
 
+export const CHECKLIST: Record<keyof Checklist, string> = {
+  toilets: "Toilets", step_free: "Step-free", vegetarian: "Vegetarian food", vegan: "Vegan food", gluten_free: "Gluten-free food", halal: "Halal food", good_without_alcohol: "Good without alcohol", quiet: "Quiet", indoors: "Indoors",
+};
+export const NOTHING_STATED = Object.fromEntries(Object.keys(CHECKLIST).map((key) => [key, "not stated"])) as unknown as Checklist;
+/** No restaurant's website says it has a toilet. Plain code settles ordinary things like that once, the same way for everyone. */
+export function settleOrdinaryThings(place: { serves: boolean; checklist: Checklist }): Checklist {
+  const { checklist: c, serves } = place;
+  const usually = (known: Checklist["toilets"]) => (serves && known === "not stated" ? "yes" : known);
+  return { ...c, toilets: usually(c.toilets), good_without_alcohol: usually(c.good_without_alcohol) };
+}
+
 const MONEY = /\b(budget|afford(able)?|(good|great|better)[- ]value|(in)?expensive|cheap(er)?|pricey|cost(s|ly)?|spend(ing)?|price[sd]?|money|broke)\b|[$£€¥₩₹]\s?\d/i;
 const STOP = new Set("about after again also anything around because been before being could does doing don't from have having here into just like make more much must need only over place places please really should some something that them then there these they thing this those time tonight under very want were what when where which while with would your".split(" "));
 
@@ -60,6 +71,10 @@ export const TOUCHY = {
   food: /\b(vegan|vegetarian|halal|kosher|gluten|coeliac|celiac|allerg\w+)\b/i,
 } as const;
 export type Touchy = keyof typeof TOUCHY;
+
+/** Named, so each one has a title in Sentry that says what happened. */
+export class PrivateNoteInWebSearch extends Error { override name = "PrivateNoteInWebSearch"; }
+export class PlanBreaksPrivateLimit extends Error { override name = "PlanBreaksPrivateLimit"; }
 
 /** Which private topics a web search gives away: ones a friend told their agent about, that the group never asked for out loud. */
 export function privateTopicsIn(search: string, askedOutLoud: string, everyone: Answers[]): Touchy[] {

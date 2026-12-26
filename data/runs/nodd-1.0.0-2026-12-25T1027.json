@@ -1,0 +1,20 @@
+[
+ {
+  "id": "fresh-sydney",
+  "outcome": "no plan",
+  "seconds": 46.3,
+  "tokens": 116701
+ },
+ {
+  "id": "fresh-dublin",
+  "outcome": "on: Dice Bar, 2027-01-02 18:00",
+  "seconds": 14.1,
+  "tokens": 51058
+ },
+ {
+  "id": "fresh-singapore",
+  "outcome": "on: Tiong Bahru Food Centre, 2027-01-02 18:30",
+  "seconds": 29.3,
+  "tokens": 43940
+ }
+]

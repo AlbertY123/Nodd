@@ -1,9 +1,13 @@
 {
   "name": "nodd",
-  "version": "0.5.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "Everyone privately says what works for them, and the group gets one plan they can all make.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AlbertY123/Nodd.git"
+  },
   "engines": {
     "node": ">=24"
   },

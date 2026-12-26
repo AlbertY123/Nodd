@@ -1,0 +1,14 @@
+[
+ {
+  "id": "fresh-berlin",
+  "outcome": "on: AMRIT - Berlin Kreuzberg, 2027-01-02 19:00",
+  "seconds": 24.1,
+  "tokens": 45453
+ },
+ {
+  "id": "fresh-singapore",
+  "outcome": "no plan",
+  "seconds": 77.7,
+  "tokens": 126398
+ }
+]

@@ -1,10 +1,10 @@
 /** Runs one group's search from the tap to the ticket, as one Sentry trace. */
 import * as Sentry from "@sentry/node";
 import { randomUUID } from "node:crypto";
-import { agentName, askMyPerson, considerPlan, readNote, readUpdate, voteOnPlaces, whatToLookFor, type Client, type Reply, type Vote } from "./agents/friend.ts";
+import { agentName, askMyPerson, considerPlan, readNote, readUpdate, voteOnPlaces, type Client, type Reply, type Vote } from "./agents/friend.ts";
 import { makePlan, type Shortlisted } from "./agents/planner.ts";
 import { scoutPlaces } from "./agents/scout.ts";
-import { brokenLimits, privateSlips, privateTopicsIn, startsThatSuit, whatWasPossible } from "./check.ts";
+import { brokenLimits, PlanBreaksPrivateLimit, PrivateNoteInWebSearch, privateSlips, privateTopicsIn, startsThatSuit, whatWasPossible } from "./check.ts";
 import { RECORD_WORDS } from "./settings.ts";
 import type { Model } from "./model.ts";
 import type { PlanRow, Store } from "./store.ts";
@@ -14,7 +14,7 @@ import { currencyFor, inMoney, tripMinutes } from "./when-where.ts";
 
 const PLACES_WANTED = 6;
 const MORE_PLACES = 3;
-/** Nobody wants a phone that keeps asking. */
+/** Nobody wants a phone that keeps asking. One more is allowed after a second search, or there'd be no point in searching. */
 const QUIET_ASKS_EACH = 2;
 
 export interface Parts { store: Store; model: Model; web: Web; tell: (planId: string) => void; askMs?: number }
@@ -82,33 +82,53 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
 
     // An alarm on the way out: the only place this app sends words to anyone else is a web search.
     let privateSearches = 0;
+    const usual = new Map<string, ReturnType<Web["search"]>>();
+    const knocked = new Map<string, Promise<boolean>>();
+    const turnedAway = new Set<string>();
+    const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
     const watched: Web = {
       ...web,
-      search(query, near) {
+      search(query, near, kind) {
+        // Every group gets these two, so they say nothing about this one. Once is enough, even if the scout goes out again.
+        if (kind === "usual") return usual.get(query) ?? usual.set(query, web.search(query, near)).get(query)!;
         const topics = privateTopicsIn(query, `${plan.what} ${plan.where.label}`, going.map((f) => store.answersOf(f.id)!));
         if (topics.length) {
           span.setAttribute("nodd.private_searches", ++privateSearches);
-          Sentry.getActiveSpan()?.setAttribute("nodd.private_topic", topics.join(", "));
-          Sentry.captureMessage("Something a friend said in private went into a web search", { level: "error", tags: { private_topic: topics[0]! }, ...(RECORD_WORDS ? { extra: { search: query } } : {}) });
+          // With real people, not even the topic goes to Sentry.
+          if (RECORD_WORDS) Sentry.getActiveSpan()?.setAttribute("nodd.private_topic", topics.join(", "));
+          Sentry.captureException(new PrivateNoteInWebSearch("Something a friend told only their agent was put into a web search"), RECORD_WORDS ? { tags: { private_topic: topics[0]! }, extra: { search: query } } : {});
         }
         return web.search(query, near);
       },
+      // One "no" from a website is an answer. Whoever else wants that site waits for the first try, then leaves it alone.
+      async open(url) {
+        const site = siteOf(url);
+        const first = knocked.get(site);
+        if (first) {
+          if (await first) throw new Error("This website already turned us away");
+          return web.open(url);
+        }
+        const page = web.open(url);
+        knocked.set(site, page.then(() => false, (error: Error) => {
+          const no = /answered (401|403|429|451)|ENOTFOUND|SSL/.test(error.message);
+          if (no) turnedAway.add(site);
+          return no;
+        }));
+        return page;
+      },
+      refused: (url) => turnedAway.has(siteOf(url)),
     };
     span.setAttribute("nodd.private_searches", 0);
 
-    // 1. Each agent adds to one wish list with no names on it, and the scout finds real places.
+    // 1. The scout finds real places. It never hears from the agents, so it has nothing private to pass on.
     let places = plan.places;
     const seen: Progress = { stage: "looking", places: [] };
     if (places.length === 0) {
       progress.set(planId, seen);
       tell(planId);
-    }
-    const wishes = [...new Set((await Promise.all(going.map((f) => whatToLookFor(model, clientFor(plan, f))))).flat())].sort();
-    span.setAttribute("nodd.wish_list", wishes.join(", ") || "nothing extra");
-    if (places.length === 0) {
       const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
       const same = (p: Progress["places"][number], name: string, site: string) => new URL(p.site).hostname === new URL(site).hostname || plain(p.name).includes(plain(name)) || plain(name).includes(plain(p.name));
-      places = await scoutPlaces(model, watched, { what: plan.what, where: plan.where, days: plan.days, currency, wanted: PLACES_WANTED, wishes }, {
+      places = await scoutPlaces(model, watched, { what: plan.what, where: plan.where, days: plan.days, currency, wanted: PLACES_WANTED }, {
         reading(name, site) {
           if (seen.places.some((p) => same(p, name, site))) return;
           seen.places.push({ name, site, read: false, done: false });
@@ -137,7 +157,7 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
     const votes = new Map<string, Map<string, Vote>>(going.map((f) => [f.id, new Map()]));
     const vote = (candidates: Place[]): Promise<Shortlisted[]> => {
       const suitable = candidates.map((place) => ({ place, starts: startsThatSuit(place, plan.days, answersOf()) })).filter((c) => c.starts.length > 0);
-      return Sentry.startSpan({ op: "nodd.vote", name: `Secret vote on ${suitable.length} places`, attributes: { "nodd.places_voted_on": suitable.length, "nodd.places_at_a_bad_time": candidates.length - suitable.length } }, async (voting) => {
+      return Sentry.startSpan({ op: "nodd.vote", name: `Secret vote on ${suitable.length} ${suitable.length === 1 ? "place" : "places"}`, attributes: { "nodd.places_voted_on": suitable.length, "nodd.places_at_a_bad_time": candidates.length - suitable.length } }, async (voting) => {
         if (suitable.length) {
           await Promise.all(going.map(async (friend) => {
             const cast = await voteOnPlaces(model, clientFor(plan, friend), suitable.map((c) => c.place));
@@ -161,13 +181,14 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
     tell(planId);
 
     /** Everything the planner heard that came from someone's agent. */
-    const plannerHeard: string[] = [...wishes];
+    const plannerHeard: string[] = [];
     const askedBefore = new Map<string, number>();
     let quietAsks = 0;
+    let asksEach = QUIET_ASKS_EACH;
     const replies = new Map<string, Record<string, Reply>>();
     const { pick, rounds } = await makePlan(
       model,
-      { what: plan.what, where: plan.where, days: plan.days, currency, friends: going.length, wishes, shortlist, votedOn: usable().length, keep: because ? plan.pick : null, keepWhy: because?.kind === "answers" ? "person" : "place" },
+      { what: plan.what, where: plan.where, days: plan.days, currency, friends: going.length, shortlist, votedOn: usable().length, keep: because ? plan.pick : null, keepWhy: because?.kind === "answers" ? "person" : "place" },
       {
         async ask(place, suggested) {
           const heard: Record<string, Reply> = {};
@@ -188,14 +209,14 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
         async quietlyAsk(place, suggested) {
           const heard = replies.get(`${place.id}|${suggested.date}|${suggested.start}`)!;
           const who = Object.keys(heard).filter((name) => heard[name]!.answer === "nearly");
-          if (who.some((name) => (askedBefore.get(name) ?? 0) >= QUIET_ASKS_EACH)) return false;
+          if (who.some((name) => (askedBefore.get(name) ?? 0) >= asksEach)) return false;
           const answers = await Promise.all(
             who.map(async (name) => {
               const friend = byName.get(name)!;
               quietAsks++;
               askedBefore.set(name, (askedBefore.get(name) ?? 0) + 1);
               let asked = "";
-              const said = await askMyPerson(model, clientFor(plan, friend), place, suggested, (question) => askOnPhone(friend, (asked = question)));
+              const said = await askMyPerson(model, clientFor(plan, friend), place, suggested, heard[name]!.tell_my_person, (question) => askOnPhone(friend, (asked = question)));
               if (said === "yes") {
                 const now = store.answersOf(friend.id)!;
                 store.saveAnswers(friend.id, { ...now, agreed: [...now.agreed, { placeId: place.id, text: `Said yes to: ${asked}` }] });
@@ -205,10 +226,10 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
           );
           return answers.every((a) => a === "yes");
         },
-        stillOpen: (place) => going.every((f) => (askedBefore.get(f.name) ?? 0) < QUIET_ASKS_EACH || votes.get(f.id)!.get(place.id)?.vote !== "check"),
-        async lookForMore(request) {
-          // Not shown on anyone's phone: what the planner looks for next could hint at someone's limits.
-          const more = await scoutPlaces(model, watched, { what: plan.what, where: plan.where, days: plan.days, currency, already: places.map((p) => p.name), request, wanted: MORE_PLACES, wishes }, { reading() {}, read() {}, saved() {} });
+        stillOpen: (place) => going.every((f) => (askedBefore.get(f.name) ?? 0) < asksEach || votes.get(f.id)!.get(place.id)?.vote !== "check"),
+        async lookForMore() {
+          asksEach = QUIET_ASKS_EACH + 1;
+          const more = await scoutPlaces(model, watched, { what: plan.what, where: plan.where, days: plan.days, currency, already: places.map(({ name, site }) => ({ name, site })), wanted: MORE_PLACES }, { reading() {}, read() {}, saved() {} });
           places = [...places, ...more];
           store.savePlaces(planId, places);
           return vote(more);
@@ -227,6 +248,7 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
       "nodd.shared_free_hours": sharedHours,
       "nodd.a_plan_looked_possible": possible,
       "nodd.outcome": pick ? "it's on" : "no plan works",
+      ...(place ? { "nodd.picked": place.name, "nodd.hours_from": place.hoursFrom, "nodd.price_from": place.priceFrom } : {}),
       "nodd.rounds": rounds,
       "nodd.places_found": places.length,
       "nodd.quiet_asks": quietAsks,
@@ -235,7 +257,7 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
       "nodd.limits_broken": broken.length,
       ...(broken.length ? { "nodd.limits_broken_list": broken.map((b) => `${b.who}: ${b.limit}`).join("; ") } : {}),
     });
-    if (broken.length) Sentry.captureMessage("The plan breaks someone's private limit", "warning");
+    if (broken.length) Sentry.captureException(new PlanBreaksPrivateLimit("The plan breaks someone's private limit"), { level: "warning" });
 
     const why = new Map<string, string[]>();
     if (pick && place) {
@@ -246,7 +268,8 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
         const { spend } = store.answersOf(f.id)!;
         why.set(f.id, [
           ...(stretched ? ["You said yes when we asked"] : spend !== null && place.each <= spend ? [place.each === spend ? `Right on your ${inMoney(spend, currency)}` : `Under your ${inMoney(spend, currency)}`] : []),
-          ...(heard[f.name]?.why_it_works ?? []).slice(0, 2),
+          // The line above already covers money, so the agent's lines are only about everything else.
+          ...(heard[f.name]?.why_it_works ?? []).filter((line) => spend === null || !line.includes(String(spend))).slice(0, 2),
           ...(trip ? [`About ${trip} min from ${f.from.name}`] : []),
         ]);
       }

@@ -1,7 +1,7 @@
 /**
  * Thirty made-up groups in six cities, for comparing versions in Sentry. Every person here is invented.
  * In each city, the first group sends the scout out for real. The other four reuse saved places, so versions get the same test.
- * The twelve "fresh" groups are in cities none of the fixes were tried on, and every one of them searches for real.
+ * The twelve "fresh" groups are in twelve other cities, and every one of them searches for real.
  */
 import type { Group, MadeUp } from "../server/demo.ts";
 import { hours, nextWeekend, person } from "../server/demo.ts";

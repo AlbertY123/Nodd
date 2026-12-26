@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createApp } from "../server/app.ts";
-import { brokenLimits, privateSlips } from "../server/check.ts";
+import { brokenLimits, NOTHING_STATED, privateSlips, privateTopicsIn, settleOrdinaryThings } from "../server/check.ts";
 import { hours, nextWeekend } from "../server/demo.ts";
 import type { Model } from "../server/model.ts";
 import { openStore } from "../server/store.ts";
@@ -19,7 +19,7 @@ const [fri, sat, sun] = nextWeekend();
 const spot = (name: string): Spot => ({ label: `${name}, Melbourne`, name, country: "AU", lat: -37.77, lon: 144.96 });
 const saved = (name: string, each: number, open = ["12:00", "23:00"]) => ({
   name, what: "Restaurant", address: "1 Test St", site: `https://${name.toLowerCase()}.example`, each, basis: "Based on a main.", price_from: "website",
-  hours: [fri, sat, sun].map((date) => ({ date, closed: false, opens: open[0], closes: open[1] })), hours_from: "website", stay_minutes: 60, about: [],
+  hours: [fri, sat, sun].map((date) => ({ date, closed: false, opens: open[0], closes: open[1] })), hours_from: "website", stay_minutes: 60, about: [], free_entry: false, serves_food_or_drink: true, checklist: { ...NOTHING_STATED },
 });
 
 type Call = { agent: string; request: any };
@@ -32,6 +32,10 @@ interface Script {
   update?: object;
   /** The scout tries to stop before it has saved anything. */
   lazyScout?: boolean;
+  /** Part of the address of a website that's down. */
+  wontOpen?: string;
+  /** Every page anyone tried to open. */
+  opened?: string[];
   /** How a friend's agent votes on a place. */
   vote?: (who: string, placeId: string) => "works" | "check" | "no";
 }
@@ -43,9 +47,15 @@ function scripted(script: Script) {
   const tool = (list: { name: string; args?: object }[]) => ({ output_text: "", output: list.map((t, i) => ({ type: "function_call", call_id: `c${calls.length}-${i}`, name: t.name, arguments: JSON.stringify(t.args ?? {}) })) });
   const model: Model = async (request: any) => {
     const who = /^You are (.+?)'s agent/.exec(request.instructions)?.[1];
-    calls.push({ agent: who ?? (request.instructions.startsWith("You find") ? "Scout" : "Planner"), request });
-    if (!who && request.instructions.startsWith("You find") && script.lazyScout && request.input.length === 1) return text({}) as any;
-    if (!who && request.instructions.startsWith("You find")) return request.input.some((i: any) => i.type === "function_call_output") ? (text({}) as any) : tool((script.places ?? [saved("Alpha", 30), saved("Beta", 32)]).map((args) => ({ name: "save_place", args }))) as any;
+    const job = who ? "Friend" : request.instructions.startsWith("You find") ? "Scout" : request.instructions.startsWith("You read") ? "Reader" : "Planner";
+    calls.push({ agent: who ?? job, request });
+    const real = script.places ?? [saved("Alpha", 30), saved("Beta", 32)];
+    if (job === "Scout" && ((script.lazyScout && request.input.length === 2) || !real.length)) return text({}) as any;
+    if (job === "Scout") return tool([{ name: "pick_places", args: { places: real.map(({ name, site }) => ({ name, site })) } }]) as any;
+    if (job === "Reader") {
+      const { site: _, ...args } = real.find((p) => request.input[0].content.startsWith(`Place: ${p.name},`))!;
+      return tool([{ name: "save_place", args }]) as any;
+    }
     if (!who) {
       const first = request.input[0].content;
       const n = turns.get(first) ?? 0;
@@ -57,11 +67,10 @@ function scripted(script: Script) {
     if (wants.includes("cant_make_it")) return text(script.update ?? { cant_make_it: false, hours_no_longer_free: [], new_spend: null, rules: [] }) as any;
     if (wants.includes("answer")) {
       const answer = script.consider?.(who, request.input[0].content) ?? "nod";
-      return text({ answer, would_help: answer === "no" ? "another place" : "nothing", tell_my_person: `Said no for ${who}`, why_it_works: answer === "nod" ? [`Works for ${who}`] : [] }) as any;
+      return text({ answer, would_help: answer === "no" ? "another place" : "nothing", tell_my_person: `Said no for ${who}`, why_it_works: answer === "nod" ? [...(who === "Mina" ? ["Under your $47"] : []), `Works for ${who}`] : [] }) as any;
     }
     if (request.tools) return tool([{ name: "ask_my_person", args: { question: `${who}, a little over. OK?` } }]) as any;
-    if (wants.includes("votes")) return text({ votes: request.text.format.schema.properties.votes.items.properties.place_id.enum.map((place_id: string) => ({ place_id, vote: script.vote?.(who, place_id) ?? "works", why: `Private to ${who}` })) }) as any;
-    return text({ look_for: ["lower cost"] }) as any;
+    return text({ votes: request.text.format.schema.properties.votes.items.properties.place_id.enum.map((place_id: string) => ({ place_id, vote: script.vote?.(who, place_id) ?? "works", why: `Private to ${who}` })) }) as any;
   };
   return { model, calls };
 }
@@ -74,7 +83,11 @@ const PEOPLE: Record<string, { free: string[]; spend: number | null; note: strin
 };
 async function group(script: Script, askMs = 40) {
   const { model, calls } = scripted(script);
-  const { app, listen, viewFor } = createApp({ store: openStore(":memory:"), model, web, askMs });
+  const { app, listen, viewFor } = createApp({ store: openStore(":memory:"), model, askMs, web: { ...web, open: async (url) => {
+    script.opened?.push(url);
+    if (script.wontOpen && url.includes(script.wontOpen)) throw new Error("The page answered 403");
+    return web.open(url);
+  } } });
   const send = async (method: string, path: string, body?: unknown, token?: string) => {
     const r = await app.request(`/api${path}`, { method, headers: { "content-type": "application/json", ...(token ? { "x-nodd-friend": token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     return { status: r.status, body: (await r.json()) as any };
@@ -123,8 +136,108 @@ test("nothing private about one friend reaches another friend, the planner or th
   for (const text of seen) for (const secret of ["Priscilla", "Carlton", "33", "Said no for Jonah", "Private to Jonah", "Works for Theo", g.phones.Jonah!]) assert.ok(!text.includes(secret), `Mina's phone shows ${secret}`);
   const told = (agent: string) => JSON.stringify(g.calls.filter((c) => c.agent === agent).map((c) => c.request));
   for (const secret of ["Priscilla", "Carlton", "$33", "$47", "Said no for"]) assert.ok(!told("Planner").includes(secret), `The planner was told ${secret}`);
-  for (const secret of ["Mina", "Theo", "Jonah", "Priscilla", "33", "47"]) assert.ok(!told("Scout").includes(secret), `The scout was told ${secret}`);
+  for (const agent of ["Scout", "Reader"]) for (const secret of ["Mina", "Theo", "Jonah", "Priscilla", "33", "47"]) assert.ok(!told(agent).includes(secret), `The ${agent} was told ${secret}`);
   assert.ok(!told("Mina").includes("Priscilla") && !told("Mina").includes("$33"), "Mina's agent knows about someone else");
+});
+
+test("the scout is told exactly the same thing whatever anyone's note says", async () => {
+  const scoutHeard = async (note: string) => {
+    const g = await group({ planner: [{ name: "look_for_more_places" }], vote: () => "no" });
+    const { body } = await g.send("PUT", `/plans/${g.planId}/answers`, { ...PEOPLE.Theo, note }, g.phones.Theo);
+    if (body.check) await g.send("POST", `/plans/${g.planId}/confirm`, { rules: body.rules }, g.phones.Theo);
+    await g.find();
+    const heard = g.calls.filter((c) => c.agent === "Scout" || c.agent === "Reader").map((c) => c.request);
+    assert.ok(heard.length >= 4, "The scout should have gone out twice");
+    return JSON.stringify(heard).replace(/"c\d+-\d+"/g, '"call"');
+  };
+  assert.equal(await scoutHeard("Awkward but I need to be near a bathroom"), await scoutHeard(""));
+});
+
+test("each reader only sees its own place, so no page is sent to the model for another place", async () => {
+  const g = await group({ planner: askThenAnnounce("alpha") });
+  await g.find();
+  const readers = g.calls.filter((c) => c.agent === "Reader").map((c) => JSON.stringify(c.request.input));
+  assert.equal(readers.length, 2);
+  assert.ok(readers.some((r) => r.includes("alpha.example") && !r.includes("beta.example")) && readers.some((r) => r.includes("beta.example") && !r.includes("alpha.example")));
+});
+
+test("diets and step-free access are searched for every group, and don't set off the alarm", async () => {
+  const searches: string[] = [];
+  const search = web.search;
+  web.search = async (query) => (searches.push(query), []);
+  const g = await group({ planner: askThenAnnounce("alpha") });
+  await g.find();
+  web.search = search;
+  assert.deepEqual(searches, ["Dinner Fitzroy, Melbourne vegetarian vegan halal gluten free options", "Dinner Fitzroy, Melbourne wheelchair accessible step-free"]);
+});
+
+test("places with names in another alphabet are kept apart", async () => {
+  const g = await group({ places: [{ ...saved("ボドゲ東京", 30), site: "https://a.example" }, { ...saved("ゲームの森", 32), site: "https://b.example" }], planner: askThenAnnounce("place-2") });
+  await g.find();
+  assert.match(g.see("Mina").plan.ticket!.name, /ボドゲ東京|ゲームの森/);
+});
+
+test("a place whose website won't open is dropped, not guessed at", async () => {
+  const g = await group({ planner: [...askThenAnnounce("alpha"), ...askThenAnnounce("beta")], wontOpen: "alpha.example" });
+  await g.find();
+  assert.equal(g.see("Mina").plan.ticket!.name, "Beta");
+  assert.ok(!g.calls.some((c) => c.agent === "Reader" && JSON.stringify(c.request.input).includes("alpha.example")), "The model was asked about a place nobody could read");
+});
+
+test("a public park can be saved as free, even if no page gives a price", async () => {
+  const g = await group({ places: [{ ...saved("Park", 0), price_from: "guess", free_entry: true }, saved("Beta", 32)], planner: askThenAnnounce("park") });
+  await g.find();
+  assert.equal(g.see("Mina").plan.ticket!.name, "Park");
+  assert.match(g.see("Mina").plan.ticket!.price, /free/i);
+});
+
+test("a website that turns us away is only asked once", async () => {
+  const opened: string[] = [];
+  const park = (name: string) => ({ ...saved(name, 30), site: `https://city.example/${name.toLowerCase()}` });
+  const g = await group({ places: [park("Alpha"), park("Beta"), park("Gamma"), saved("Delta", 32)], planner: askThenAnnounce("delta"), wontOpen: "city.example", opened });
+  await g.find();
+  assert.equal(g.see("Mina").plan.ticket!.name, "Delta");
+  assert.equal(opened.filter((url) => url.includes("city.example")).length, 1);
+});
+
+test("a place the planner is told about can really be suggested, even after everyone's been asked twice", async () => {
+  // Jonah says no to two private questions, the scout goes out again, and the new place needs one more question.
+  let trip = 0;
+  const lots = [saved("Alpha", 30), saved("Beta", 32), saved("Gamma", 31)];
+  const script: Script = { places: lots.slice(0, 2), planner: [], vote: (who) => (who === "Jonah" ? "check" : "works"), consider: (who) => (who === "Jonah" ? "nearly" : "nod") };
+  for (const id of ["alpha", "beta"]) script.planner.push({ name: "ask_everyone", args: at(id) }, { name: "quiet_ask", args: at(id) });
+  script.planner.push({ name: "look_for_more_places" }, { name: "ask_everyone", args: at("gamma") }, { name: "quiet_ask", args: at("gamma") }, { name: "announce_plan", args: at("gamma") });
+  const g = await group(script, 5000);
+  await g.post("Mina", "find");
+  for (const yes of [false, false, true]) {
+    if (++trip === 2) script.places = [lots[2]!];
+    await g.until(() => !!g.see("Jonah").me!.ask);
+    await g.post("Jonah", "ask", { askId: g.see("Jonah").me!.ask!.id, yes });
+  }
+  await g.settled();
+  assert.equal(g.see("Mina").plan.ticket!.name, "Gamma");
+});
+
+test("a price nobody could find isn't saved as free", async () => {
+  const g = await group({ places: [{ ...saved("Alpha", 0), price_from: "guess" }, saved("Beta", 32)], planner: [...askThenAnnounce("alpha"), ...askThenAnnounce("beta")] });
+  await g.find();
+  assert.equal(g.see("Mina").plan.ticket!.name, "Beta");
+});
+
+test("ordinary things are settled by plain code, and only for places that serve food or drink", () => {
+  const settled = (serves: boolean, toilets: "yes" | "no" | "not stated") => settleOrdinaryThings({ serves, checklist: { ...NOTHING_STATED, toilets } });
+  assert.equal(settled(true, "not stated").toilets, "yes");
+  assert.equal(settled(true, "no").toilets, "no");
+  assert.equal(settled(false, "not stated").toilets, "not stated");
+  assert.equal(settled(true, "not stated").step_free, "not stated");
+});
+
+test("a private topic in a web search is noticed, unless the group asked for it out loud", () => {
+  const bex: Answers = { free: [], spend: null, note: "Awkward but I need to be near a bathroom", rules: [], agreed: [] };
+  assert.deepEqual(privateTopicsIn("Fitzroy restaurant on-site toilet Melbourne", "Dinner Fitzroy", [bex]), ["toilets"]);
+  assert.deepEqual(privateTopicsIn("Fitzroy restaurant opening hours", "Dinner Fitzroy", [bex]), []);
+  assert.deepEqual(privateTopicsIn("picnic spots with toilets", "Picnic near a toilet block", [bex]), []);
+  assert.deepEqual(privateTopicsIn("vegan dinner Fitzroy", "Dinner Fitzroy", [bex]), []);
 });
 
 test("a note only counts once its owner has checked what was understood", async () => {
@@ -192,7 +305,7 @@ test("a scout that comes back with nothing is sent out again", async () => {
   const g = await group({ planner: askThenAnnounce("alpha"), lazyScout: true });
   await g.find();
   assert.equal(g.see("Mina").plan.ticket!.name, "Alpha");
-  assert.match(JSON.stringify(g.calls.filter((c) => c.agent === "Scout")[1]!.request.input), /saved 0 of 6/);
+  assert.match(JSON.stringify(g.calls.filter((c) => c.agent === "Scout")[1]!.request.input), /haven't picked any places yet/);
 });
 
 test("the planner can't give up while there's something left to try", async () => {

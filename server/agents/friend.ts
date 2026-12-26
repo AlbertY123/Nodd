@@ -1,14 +1,11 @@
 /** One friend's own agent. It's the only one that ever sees that friend's private answers. */
 import { list, object, runAgent, str, type Model } from "../model.ts";
-import type { Answers, Currency, Friend, Pick, Place, Rule } from "../types.ts";
-import { brokenLimits } from "../check.ts";
+import type { Answers, Checklist, Currency, Friend, Pick, Place, Rule } from "../types.ts";
+import { brokenLimits, CHECKLIST } from "../check.ts";
 import { clockLabel, dayLabel, dayName, freeInWords, inMoney, isFreeFor, tripMinutes } from "../when-where.ts";
 import { RECORD_WORDS } from "../settings.ts";
 
 export interface Client { friend: Friend; answers: Answers; currency: Currency }
-/** The only things an agent can ask the scout to look for. A fixed list leaves nowhere to write a name, a number or a reason. */
-export const WISHES = ["lower cost", "quiet and uncrowded", "step-free access", "toilets on site", "vegetarian food", "vegan food", "halal food", "kosher food", "gluten-free food", "allergy-friendly food", "good without alcohol", "away from train stations", "easy to get to", "casual", "has character", "something special", "indoors", "outdoors"] as const;
-export type Wish = (typeof WISHES)[number];
 const HELPS = ["an earlier start", "a later start", "another place", "nothing"] as const;
 export type Helps = (typeof HELPS)[number];
 export interface Vote { vote: "works" | "check" | "no"; /** Goes only to this friend's phone. */ why: string }
@@ -48,14 +45,15 @@ function facts(place: Place, { friend, answers, currency }: Client): string {
   const trip = tripMinutes(friend.from, place);
   const over = answers.spend === null ? 0 : place.each - answers.spend;
   return `Costs about ${inMoney(place.each, currency)} each, ${over > 0 ? `${inMoney(over, currency)} over what ${friend.name} would spend` : `which is fine for ${friend.name}`}. ${place.basis}
+Checked: ${(Object.keys(CHECKLIST) as (keyof Checklist)[]).map((key) => `${CHECKLIST[key]}: ${place.checklist[key]}`).join(". ")}
 Good to know: ${place.about.join("; ") || "nothing"}
 Trip for ${friend.name}: ${trip === null ? "unknown" : `about ${trip} minutes, which has been allowed for`}`;
 }
 /** Up to a quarter over the limit is worth asking about. More than that is a no. */
 const spendSays = (place: Place, answers: Answers): Vote["vote"] => (answers.spend === null || place.each <= answers.spend || answers.agreed.some((a) => a.placeId === place.id) ? "works" : place.each <= answers.spend * 1.25 ? "check" : "no");
 const WORST = { works: 0, check: 1, no: 2 };
-const COMMON_SENSE = `Something they must have that isn't confirmed either way is worth checking with them, not a no. Something that would only be nice is never a reason against a place.
-Use common sense about ordinary things nobody bothers to list: a restaurant or bar has toilets, drinks without alcohol and something mild to eat. But never assume anything about allergies, diets or getting in and around.`;
+const COMMON_SENSE = `Every place has been checked against the same list. "yes" and "no" there are settled, so don't question them. "not stated" on something they must have is worth checking with them, not a no. Something that would only be nice is never a reason against a place.
+Use common sense about anything that isn't on the list: most restaurants have something mild to eat. But never assume anything about allergies, diets or getting in and around.`;
 
 /** Turns a friend's own words into a short list they can check. */
 export async function readNote(model: Model, friend: Friend, note: string): Promise<Rule[]> {
@@ -69,21 +67,6 @@ Each item is short, plain and written to them, like "No seafood" or "Home by 10p
     answer: object({ rules: list(object({ text: str(), must: { type: "boolean" } })) }),
   });
   return result!.rules.slice(0, 5);
-}
-
-/** Before anyone looks for places, each agent adds to one shared wish list. It has no names on it. */
-export async function whatToLookFor(model: Model, client: Client): Promise<Wish[]> {
-  const result = await runAgent<{ look_for: Wish[] }>(model, {
-    agent: agentName(client.friend),
-    job: "add to the wish list",
-    instructions: `${whoIAm(client)}
-
-A scout is about to look for places. Pick up to three things from the list that it should look for, based only on what ${client.friend.name} told you. Pick none if nothing fits. "lower cost" is only for someone who asked for that or has a low limit for this kind of outing.`,
-    input: "What should the scout look for?",
-    inspect: (a: { look_for: Wish[] }) => ({ "nodd.friend": agentName(client.friend), "nodd.wishes": a.look_for.join(", ") || "none" }),
-    answer: object({ look_for: list({ type: "string", enum: [...WISHES] }) }),
-  });
-  return result!.look_for.slice(0, 3);
 }
 
 /** The secret vote. Each agent goes through every place once, and only its own person ever sees how it voted. */
@@ -155,15 +138,16 @@ Time: ${isFreeFor(answers.free, pick, place.stayMinutes) ? `${friend.name} is fr
 }
 
 /** Only for a near miss, and only when nothing else works: ask the person, on their own phone. */
-export async function askMyPerson(model: Model, client: Client, place: Place, pick: Pick, ask: (question: string) => Promise<"yes" | "no" | "no reply">): Promise<"yes" | "no" | "no reply"> {
+export async function askMyPerson(model: Model, client: Client, place: Place, pick: Pick, worry: string, ask: (question: string) => Promise<"yes" | "no" | "no reply">): Promise<"yes" | "no" | "no reply"> {
   let said: "yes" | "no" | "no reply" = "no reply";
   await runAgent(model, {
     agent: agentName(client.friend),
     job: "ask their person",
     instructions: `${whoIAm(client)}
 
-This plan nearly works for ${client.friend.name}, and nobody else has a problem with it. Ask them privately if it's OK, using ask_my_person once. Write one friendly question that says exactly what the catch is, like "Noodle House is $38 each, a bit over your $35. OK for this one?" or "We couldn't confirm Noodle House has no stairs. Still keen?" Don't push, and don't mention anyone else.`,
-    input: describe(place, pick, client),
+This plan nearly works for ${client.friend.name}, and nobody else has a problem with it. Ask them privately if it's OK, using ask_my_person once. Write one friendly question that says exactly what the catch is, and nothing that isn't a problem, like "Noodle House is $38 each, a bit over your $35. OK for this one?" or "We couldn't confirm Noodle House has no stairs. Still keen?" Don't push, and don't mention anyone else.`,
+    input: `${describe(place, pick, client)}
+The catch, as you put it: ${worry}`,
     tools: [
       {
         name: "ask_my_person",

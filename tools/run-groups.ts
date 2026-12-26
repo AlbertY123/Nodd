@@ -1,10 +1,12 @@
 /** npm run groups [-- part of a group id ...]   Runs the thirty test groups, or with "-- fresh" the twelve new ones, and prints how each one went. Stops itself if it gets expensive. */
 import * as Sentry from "@sentry/node";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { NOTHING_STATED, settleOrdinaryThings } from "../server/check.ts";
 import { openAiModel, type Model } from "../server/model.ts";
 import { createPlanner } from "../server/plan.ts";
 import { RELEASE } from "../server/settings.ts";
 import { openStore } from "../server/store.ts";
+import type { Place } from "../server/types.ts";
 import { realWeb } from "../server/web.ts";
 import { TEST_GROUPS, type TestGroup } from "./groups.ts";
 
@@ -45,15 +47,22 @@ async function run(test: TestGroup) {
   });
   if (!test.live) {
     if (!existsSync(placesFile(test))) return { id: test.id, outcome: "skipped: run the live group for this city first", seconds: 0, tokens: 0 };
-    store.savePlaces(planId, JSON.parse(readFileSync(placesFile(test), "utf8")));
+    // Saved before there was a checklist, so it's filled in from what was saved.
+    const saved = (JSON.parse(readFileSync(placesFile(test), "utf8")) as Place[]).map((p) => {
+      const serves = /restaurant|pub|bar\b|cafe|café|brunch|diner|food|bistro|tasca|lunch|eatery/i.test(p.what);
+      const vegetarian = /vegetarian/i.test(p.about.join()) ? "yes" : "not stated";
+      return { ...p, serves, checklist: settleOrdinaryThings({ serves, checklist: { ...NOTHING_STATED, vegetarian } }) };
+    });
+    store.savePlaces(planId, saved);
   }
   const planner = createPlanner({
     store, model, web, askMs: 10_000,
     tell: () => friends.forEach((f) => {
       const { ask } = planner.showing(planId, f.id);
       if (!ask) return;
-      const about = /[$£€¥₩]|\b(over|budget|cost|price)\b/i.test(ask.question) ? "a bit over" : "not confirmed";
-      const yes = test.accepts ? (test.accepts[f.name] ?? []).includes(about) : test.stretch === "yes";
+      // A question can be about money, about something nobody could confirm, or both.
+      const about = [...(/\bover\b|more than/i.test(ask.question) ? ["a bit over" as const] : []), ...(/confirm|can't tell|not sure|n't stated|unclear/i.test(ask.question) ? ["not confirmed" as const] : [])];
+      const yes = test.accepts ? about.length > 0 && about.every((a) => (test.accepts![f.name] ?? []).includes(a)) : test.stretch === "yes";
       setTimeout(() => planner.answerAsk(f.id, ask.id, yes), 200);
     }),
   });

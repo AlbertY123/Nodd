@@ -1,0 +1,14 @@
+[
+ {
+  "id": "fresh-berlin",
+  "outcome": "on: Lalibela, 2027-01-02 18:00",
+  "seconds": 23,
+  "tokens": 63423
+ },
+ {
+  "id": "fresh-vancouver",
+  "outcome": "no plan",
+  "seconds": 69.2,
+  "tokens": 99903
+ }
+]

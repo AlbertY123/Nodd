@@ -24,6 +24,8 @@ Sentry.init({
   release: RELEASE,
   environment: SENTRY_ENVIRONMENT,
   tracesSampleRate: 1,
+  // By default a repeat of the last event is dropped. On a server a repeat is news: one alarm fired 56 times and Sentry showed 1.
+  integrations: (defaults) => defaults.filter((i) => i.name !== "Dedupe"),
   dataCollection: {
     userInfo: false,
     cookies: false,

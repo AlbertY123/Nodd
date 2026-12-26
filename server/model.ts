@@ -17,7 +17,10 @@ type Schema = Record<string, unknown>;
 export interface Tool {
   name: string;
   description: string;
-  parameters: Schema;
+  /** A function when the choices change as the job goes on. */
+  parameters: Schema | (() => Schema);
+  /** Leave out when it's always there. A tool that can't be used right now isn't offered. */
+  ready?: () => boolean;
   /** Return { problem } when it didn't work. Return { finished: true } to end the agent's job. */
   run: (args: any) => Promise<unknown>;
 }
@@ -39,6 +42,8 @@ export interface AgentJob {
   instructions: string;
   input: string;
   tools?: Tool[];
+  /** A tool to run before the first turn, when it's already clear what the first step is. If it doesn't work, the job stops there. */
+  first?: { tool: Tool; args: Record<string, unknown> };
   answer?: Schema;
   maxTurns?: number;
   effort?: "none" | "low" | "medium";
@@ -57,6 +62,20 @@ export function runAgent<T = string>(model: Model, job: AgentJob): Promise<T | n
     const tools = job.tools ?? [];
     const items: ResponseInputItem[] = [{ role: "user", content: job.input }];
     let sentBack = 0;
+    const useTool = (tool: Tool, args: string) =>
+      toolSpan(job.agent, tool, args, async () => {
+        try {
+          return await tool.run(JSON.parse(args));
+        } catch (error) {
+          Sentry.captureException(error);
+          return { problem: (error as Error).message };
+        }
+      });
+    if (job.first) {
+      const result = await useTool(job.first.tool, JSON.stringify(job.first.args));
+      if (result && typeof result === "object" && ("finished" in result || "problem" in result)) return null;
+      items.push({ role: "user", content: `${job.first.tool.name}(${JSON.stringify(job.first.args)}) returned:\n${JSON.stringify(result)}` });
+    }
     for (let turn = 1; turn <= (job.maxTurns ?? 12); turn++) {
       span.setAttribute("nodd.turns", turn);
       const reply = await model({
@@ -66,7 +85,7 @@ export function runAgent<T = string>(model: Model, job: AgentJob): Promise<T | n
         store: false,
         include: ["reasoning.encrypted_content"],
         reasoning: { effort: job.effort ?? "low" },
-        ...(tools.length ? { tools: tools.map(({ name, description, parameters }) => ({ type: "function" as const, name, description, parameters, strict: true })) } : {}),
+        ...(tools.length ? { tools: tools.filter((t) => t.ready?.() ?? true).map(({ name, description, parameters }) => ({ type: "function" as const, name, description, parameters: typeof parameters === "function" ? parameters() : parameters, strict: true })) } : {}),
         ...(job.answer ? { text: { format: { type: "json_schema" as const, name: "answer", schema: job.answer, strict: true } } } : {}),
       });
       items.push(...(reply.output as ResponseInputItem[]));
@@ -87,14 +106,7 @@ export function runAgent<T = string>(model: Model, job: AgentJob): Promise<T | n
       const use = async (call: (typeof calls)[number]) => {
         const tool = tools.find((t) => t.name === call.name);
         const result = tool
-          ? await toolSpan(job.agent, tool, call.arguments, async () => {
-              try {
-                return await tool.run(JSON.parse(call.arguments));
-              } catch (error) {
-                Sentry.captureException(error);
-                return { problem: (error as Error).message };
-              }
-            })
+          ? await useTool(tool, call.arguments)
           : { problem: `There is no tool called ${call.name}` };
         if (result && typeof result === "object" && "finished" in result) finished = true;
         return { type: "function_call_output" as const, call_id: call.call_id, output: typeof result === "string" ? result : JSON.stringify(result ?? "ok") };

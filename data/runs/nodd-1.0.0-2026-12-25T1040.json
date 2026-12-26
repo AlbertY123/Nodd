@@ -1,0 +1,74 @@
+[
+ {
+  "id": "fresh-bex",
+  "outcome": "on: Tokyo Station Fitzroy, 2027-01-02 18:00",
+  "seconds": 19.8,
+  "tokens": 68395
+ },
+ {
+  "id": "fresh-sydney",
+  "outcome": "no plan",
+  "seconds": 57.1,
+  "tokens": 101970
+ },
+ {
+  "id": "fresh-edinburgh",
+  "outcome": "on: Vine Bar, 2027-01-02 19:00",
+  "seconds": 25.9,
+  "tokens": 53092
+ },
+ {
+  "id": "fresh-berlin",
+  "outcome": "no plan",
+  "seconds": 63.2,
+  "tokens": 125372
+ },
+ {
+  "id": "fresh-chicago",
+  "outcome": "on: Caribella Cafe, 2027-01-02 11:00",
+  "seconds": 20.8,
+  "tokens": 52419
+ },
+ {
+  "id": "fresh-vancouver",
+  "outcome": "on: Jericho Beach Park, 2027-01-02 11:00",
+  "seconds": 76.4,
+  "tokens": 70533
+ },
+ {
+  "id": "fresh-auckland",
+  "outcome": "on: Ponsonby Central, 2027-01-02 12:00",
+  "seconds": 18.1,
+  "tokens": 73867
+ },
+ {
+  "id": "fresh-barcelona",
+  "outcome": "on: La Trini, 2027-01-02 20:00",
+  "seconds": 18.2,
+  "tokens": 55062
+ },
+ {
+  "id": "fresh-amsterdam",
+  "outcome": "on: Sol Coffee Bar, 2027-01-02 14:30",
+  "seconds": 30.7,
+  "tokens": 54242
+ },
+ {
+  "id": "fresh-dublin",
+  "outcome": "on: Walsh’s of Stoneybatter, 2027-01-02 18:00",
+  "seconds": 56.4,
+  "tokens": 46439
+ },
+ {
+  "id": "fresh-singapore",
+  "outcome": "no plan",
+  "seconds": 48.7,
+  "tokens": 77223
+ },
+ {
+  "id": "fresh-leeds",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ }
+]
