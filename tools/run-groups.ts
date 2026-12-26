@@ -1,4 +1,4 @@
-/** npm run groups [-- part of a group id ...]   Runs the test groups and prints how each one went. Stops itself if it gets expensive. */
+/** npm run groups [-- part of a group id ...]   Runs the thirty test groups, or with "-- fresh" the twelve new ones, and prints how each one went. Stops itself if it gets expensive. */
 import * as Sentry from "@sentry/node";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { openAiModel, type Model } from "../server/model.ts";
@@ -14,7 +14,7 @@ const AT_ONCE = 4;
 const RUN = process.env.NODD_RUN ?? `${RELEASE} ${new Date().toISOString().slice(5, 16).replace("T", " ")}`;
 const PRICE = { in: 0.1e-6, cached: 0.01e-6, out: 0.5e-6 }; // GPT-6 Luna, dollars per token
 const only = process.argv.slice(2);
-const wanted = TEST_GROUPS.filter((g) => !only.length || only.some((o) => g.id.includes(o)));
+const wanted = TEST_GROUPS.filter((g) => (only.length ? only.some((o) => g.id.includes(o)) : !g.id.startsWith("fresh")));
 
 const web = realWeb();
 const real = openAiModel();
@@ -51,7 +51,10 @@ async function run(test: TestGroup) {
     store, model, web, askMs: 10_000,
     tell: () => friends.forEach((f) => {
       const { ask } = planner.showing(planId, f.id);
-      if (ask) setTimeout(() => planner.answerAsk(f.id, ask.id, test.stretch === "yes"), 200);
+      if (!ask) return;
+      const about = /[$£€¥₩]|\b(over|budget|cost|price)\b/i.test(ask.question) ? "a bit over" : "not confirmed";
+      const yes = test.accepts ? (test.accepts[f.name] ?? []).includes(about) : test.stretch === "yes";
+      setTimeout(() => planner.answerAsk(f.id, ask.id, yes), 200);
     }),
   });
   store.moveStatus(planId, "asking", "working");
@@ -65,7 +68,7 @@ async function run(test: TestGroup) {
   );
   const seconds = Math.round((performance.now() - start) / 100) / 10;
   const plan = store.plan(planId)!;
-  if (test.live && plan.places.length && !existsSync(placesFile(test))) writeFileSync(placesFile(test), JSON.stringify(plan.places, null, 1));
+  if (test.live && !test.accepts && plan.places.length && !existsSync(placesFile(test))) writeFileSync(placesFile(test), JSON.stringify(plan.places, null, 1));
   const outcome = plan.status === "on" ? `on: ${plan.places.find((p) => p.id === plan.pick!.placeId)!.name}, ${plan.pick!.date} ${plan.pick!.start}` : plan.status === "none" ? "no plan" : "failed";
   const result = { id: test.id, outcome, seconds, tokens };
   console.log(`${test.id.padEnd(26)} ${String(seconds).padStart(6)}s ${String(tokens).padStart(8)} tokens  ${outcome}`);

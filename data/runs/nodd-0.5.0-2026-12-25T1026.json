@@ -1,0 +1,74 @@
+[
+ {
+  "id": "fresh-bex",
+  "outcome": "no plan",
+  "seconds": 64.4,
+  "tokens": 286526
+ },
+ {
+  "id": "fresh-sydney",
+  "outcome": "no plan",
+  "seconds": 67.6,
+  "tokens": 242867
+ },
+ {
+  "id": "fresh-edinburgh",
+  "outcome": "on: Ancient Robot Games, 2027-01-02 18:00",
+  "seconds": 35.9,
+  "tokens": 64519
+ },
+ {
+  "id": "fresh-berlin",
+  "outcome": "on: Seerose, 2027-01-02 18:00",
+  "seconds": 36.1,
+  "tokens": 72795
+ },
+ {
+  "id": "fresh-chicago",
+  "outcome": "on: Caribella Cafe, 2027-01-02 11:00",
+  "seconds": 61.3,
+  "tokens": 455471
+ },
+ {
+  "id": "fresh-vancouver",
+  "outcome": "no plan",
+  "seconds": 68.7,
+  "tokens": 227518
+ },
+ {
+  "id": "fresh-auckland",
+  "outcome": "on: Copain French Bakery + Café, 2027-01-02 12:30",
+  "seconds": 61.9,
+  "tokens": 360335
+ },
+ {
+  "id": "fresh-barcelona",
+  "outcome": "on: Sol Soler, 2027-01-02 19:00",
+  "seconds": 32.7,
+  "tokens": 103394
+ },
+ {
+  "id": "fresh-amsterdam",
+  "outcome": "on: The All Out Amsterdam, 2027-01-02 14:00",
+  "seconds": 35.7,
+  "tokens": 76968
+ },
+ {
+  "id": "fresh-dublin",
+  "outcome": "on: Delaney’s Bar, 2027-01-02 18:00",
+  "seconds": 58,
+  "tokens": 279829
+ },
+ {
+  "id": "fresh-singapore",
+  "outcome": "on: Zuya Vegetarian, 2027-01-02 18:00",
+  "seconds": 101.3,
+  "tokens": 597421
+ },
+ {
+  "id": "fresh-leeds",
+  "outcome": "no plan",
+  "seconds": 0,
+  "tokens": 0
+ }
+]

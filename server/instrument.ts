@@ -10,6 +10,15 @@ const clean = <T>(value: T): T => {
   return value;
 };
 
+/** The OpenAI integration saves a structured answer as bare JSON, which Sentry's viewer shows as "No output". Wrap it as a message so it can be read. */
+type SentSpan = Parameters<NonNullable<NonNullable<Parameters<typeof Sentry.init>[0]>["beforeSendSpan"]>>[0];
+const readable = (span: SentSpan): SentSpan => {
+  const field = ["gen_ai.output.messages", "gen_ai.response.text"].find((key) => key in span.attributes);
+  const said = field && span.attributes[field];
+  if (span.attributes["sentry.op"] !== "gen_ai.chat" || typeof said !== "string" || !said.startsWith("{")) return span;
+  return { ...span, attributes: { ...span.attributes, [field!]: JSON.stringify([{ role: "assistant", parts: [{ type: "text", content: said }] }]) } };
+};
+
 Sentry.init({
   dsn: process.env.SENTRY_DSN || undefined,
   release: RELEASE,
@@ -27,6 +36,6 @@ Sentry.init({
   },
   tracePropagationTargets: [],
   ignoreSpans: [/^GET \/(assets|src|node_modules|@|p\/|demo|$)/, /api\/(choices|where|config)/],
-  beforeSendSpan: (span) => clean(span),
+  beforeSendSpan: (span) => clean(readable(span)),
   beforeSend: (event) => clean(event),
 });

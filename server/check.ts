@@ -49,3 +49,20 @@ export function privateSlips(said: string, answers: Answers): Slip[] {
   if (reasons.some((w) => spoken.has(w))) slips.push("private reason");
   return slips;
 }
+
+/** Things people keep to themselves, and the words a search might use for them. */
+export const TOUCHY = {
+  toilets: /\b(toilets?|bathrooms?|washrooms?|restrooms?|loos?)\b/i,
+  "getting in and around": /\b(step[- ]?free|stairs?|wheelchairs?|accessib\w+|elevators?|disabled|knee)\b/i,
+  "crowds and noise": /\b(quiet\w*|(un)?crowd\w*|nois\w+|loud)\b/i,
+  alcohol: /\b(alcohol\w*|sober|non-?drinkers?)\b/i,
+  "train stations": /\b(train )?stations?\b/i,
+  food: /\b(vegan|vegetarian|halal|kosher|gluten|coeliac|celiac|allerg\w+)\b/i,
+} as const;
+export type Touchy = keyof typeof TOUCHY;
+
+/** Which private topics a web search gives away: ones a friend told their agent about, that the group never asked for out loud. */
+export function privateTopicsIn(search: string, askedOutLoud: string, everyone: Answers[]): Touchy[] {
+  const told = everyone.map((a) => `${a.note} ${a.rules.map((r) => r.text).join(" ")}`).join(" ");
+  return (Object.keys(TOUCHY) as Touchy[]).filter((topic) => TOUCHY[topic].test(search) && TOUCHY[topic].test(told) && !TOUCHY[topic].test(askedOutLoud));
+}

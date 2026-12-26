@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { agentName, askMyPerson, considerPlan, readNote, readUpdate, voteOnPlaces, whatToLookFor, type Client, type Reply, type Vote } from "./agents/friend.ts";
 import { makePlan, type Shortlisted } from "./agents/planner.ts";
 import { scoutPlaces } from "./agents/scout.ts";
-import { brokenLimits, privateSlips, startsThatSuit, whatWasPossible } from "./check.ts";
+import { brokenLimits, privateSlips, privateTopicsIn, startsThatSuit, whatWasPossible } from "./check.ts";
+import { RECORD_WORDS } from "./settings.ts";
 import type { Model } from "./model.ts";
 import type { PlanRow, Store } from "./store.ts";
 import type { Change, Friend, PhoneView, Pick, Place, Rule } from "./types.ts";
@@ -79,6 +80,22 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
       return store.finish(planId, { pick: null, change: null, tooFew: false, why: new Map() });
     }
 
+    // An alarm on the way out: the only place this app sends words to anyone else is a web search.
+    let privateSearches = 0;
+    const watched: Web = {
+      ...web,
+      search(query, near) {
+        const topics = privateTopicsIn(query, `${plan.what} ${plan.where.label}`, going.map((f) => store.answersOf(f.id)!));
+        if (topics.length) {
+          span.setAttribute("nodd.private_searches", ++privateSearches);
+          Sentry.getActiveSpan()?.setAttribute("nodd.private_topic", topics.join(", "));
+          Sentry.captureMessage("Something a friend said in private went into a web search", { level: "error", tags: { private_topic: topics[0]! }, ...(RECORD_WORDS ? { extra: { search: query } } : {}) });
+        }
+        return web.search(query, near);
+      },
+    };
+    span.setAttribute("nodd.private_searches", 0);
+
     // 1. Each agent adds to one wish list with no names on it, and the scout finds real places.
     let places = plan.places;
     const seen: Progress = { stage: "looking", places: [] };
@@ -91,7 +108,7 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
     if (places.length === 0) {
       const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
       const same = (p: Progress["places"][number], name: string, site: string) => new URL(p.site).hostname === new URL(site).hostname || plain(p.name).includes(plain(name)) || plain(name).includes(plain(p.name));
-      places = await scoutPlaces(model, web, { what: plan.what, where: plan.where, days: plan.days, currency, wanted: PLACES_WANTED, wishes }, {
+      places = await scoutPlaces(model, watched, { what: plan.what, where: plan.where, days: plan.days, currency, wanted: PLACES_WANTED, wishes }, {
         reading(name, site) {
           if (seen.places.some((p) => same(p, name, site))) return;
           seen.places.push({ name, site, read: false, done: false });
@@ -191,7 +208,7 @@ export function createPlanner({ store, model, web, tell, askMs = 90_000 }: Parts
         stillOpen: (place) => going.every((f) => (askedBefore.get(f.name) ?? 0) < QUIET_ASKS_EACH || votes.get(f.id)!.get(place.id)?.vote !== "check"),
         async lookForMore(request) {
           // Not shown on anyone's phone: what the planner looks for next could hint at someone's limits.
-          const more = await scoutPlaces(model, web, { what: plan.what, where: plan.where, days: plan.days, currency, already: places.map((p) => p.name), request, wanted: MORE_PLACES, wishes }, { reading() {}, read() {}, saved() {} });
+          const more = await scoutPlaces(model, watched, { what: plan.what, where: plan.where, days: plan.days, currency, already: places.map((p) => p.name), request, wanted: MORE_PLACES, wishes }, { reading() {}, read() {}, saved() {} });
           places = [...places, ...more];
           store.savePlaces(planId, places);
           return vote(more);

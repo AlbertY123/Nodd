@@ -21,7 +21,7 @@ export function agentSpan<T>(agent: string, job: string, input: unknown, attribu
     },
     async (span) => {
       const result = await work(span);
-      if (RECORD_WORDS) span.setAttribute("gen_ai.output.messages", JSON.stringify([{ role: "assistant", parts: [{ type: "text", content: text(result) ?? "" }] }]));
+      if (RECORD_WORDS && result !== null) span.setAttribute("gen_ai.output.messages", JSON.stringify([{ role: "assistant", parts: [{ type: "text", content: text(result) ?? "" }] }]));
       return result;
     },
   );
