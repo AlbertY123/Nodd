@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Everyone privately says what works for them, and the group gets one plan they can all make.",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AlbertY123/Nodd.git"

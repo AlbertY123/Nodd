@@ -162,3 +162,5 @@ It's TypeScript the whole way through: Node, Hono and SQLite on the server, Reac
 - It runs on one computer. I haven't set it up for hosting.
 
 Places are looked up with [Photon](https://photon.komoot.io), using data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+The code is under the [MIT licence](LICENSE).
