@@ -33,6 +33,8 @@ There are no notifications, so keep the page open or come back to the same link.
 
 It's free until 7 January 2027 while the challenge is being judged. I'm paying for the searches, so there are 60 free plans, and the front page shows how many are left. If they run out, any plan that's already started can still finish. After that, whoever starts a plan can use their own OpenAI key. It's only used for that plan, only that plan's own storage has it, and it's deleted along with the plan two weeks after the last day you picked.
 
+The public copy doesn't send anything to Sentry. All the traces below come from made-up groups on my own computer.
+
 ## Run it on your computer
 
 You need [Node 24](https://nodejs.org) or newer, Google Chrome and an OpenAI API key.
@@ -66,7 +68,7 @@ The public copy runs on Cloudflare's free plan. Each plan gets its own small ser
 
 1. Change the name in [`worker/front/wrangler.jsonc`](worker/front/wrangler.jsonc). That's your address, so `yourname` becomes `yourname.pages.dev`.
 2. Set how many plans you want to give away, and until when, at the bottom of [`wrangler.jsonc`](wrangler.jsonc).
-3. Make an OpenAI key just for this, with a hard spending limit. Put it in a file called `.env.live` as `OPENAI_API_KEY=...`. Your Tavily and Sentry values are read from `.env`.
+3. Make an OpenAI key just for this, with a hard spending limit. Put it in a file called `.env.live` as `OPENAI_API_KEY=...`. Your Tavily key is read from `.env`.
 4. Sign in with `npx wrangler login`, then:
 
 ```sh
