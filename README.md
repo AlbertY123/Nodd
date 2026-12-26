@@ -57,7 +57,7 @@ One search uses about 1 cent of GPT-6 Luna. Web searches are extra, unless you a
 | `npm run demo` | For made-up people only. Prompts and answers go to Sentry, so you can read them in the traces |
 | `npm start` | For real people. Names, notes, prompts and answers stay out of Sentry |
 | `npm run wifi` | Same as `npm start`, but other phones on your Wi-Fi can join |
-| `npm test` | 35 tests. They don't need a key or the internet |
+| `npm test` | 37 tests. They don't need a key or the internet |
 | `npm run groups` | Runs 30 made-up groups, to compare one version with another in Sentry. Add `-- fresh` for the 12 groups I used below. It stops itself at $1 of model use |
 
 Sentry is optional. If you leave its two DSNs out of `.env`, nothing gets sent.
@@ -199,6 +199,6 @@ It's TypeScript the whole way through: Node, Hono and SQLite on the server, Reac
 - Travel times are estimated from distance.
 - The public copy can't open pages in Chrome like the one on your computer does, so a few websites that need a real browser get skipped.
 
-Places are looked up with [Photon](https://photon.komoot.io), using data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Places are looked up with [Photon](https://photon.komoot.io), using data from [OpenStreetMap](https://www.openstreetmap.org/copyright). If Photon doesn't answer, Nodd uses [Open-Meteo's place search](https://open-meteo.com/en/docs/geocoding-api), with data from [GeoNames](https://www.geonames.org).
 
 The code is under the [MIT licence](LICENSE).

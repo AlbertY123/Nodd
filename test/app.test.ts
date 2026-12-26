@@ -8,7 +8,7 @@ import { withPreview } from "../server/preview.ts";
 import { openStore } from "../server/sqlite.ts";
 import type { Answers, PhoneView, Place, Spot } from "../server/types.ts";
 import { assertPublic, type Web } from "../server/web.ts";
-import { clockLabel, freeInWords, isFreeFor, openState } from "../server/when-where.ts";
+import { clockLabel, findSpots, freeInWords, isFreeFor, openState } from "../server/when-where.ts";
 
 // No test touches the internet: the map lookup, the web and the model are all stand-ins.
 globalThis.fetch = (async (url: URL | string) => {
@@ -489,4 +489,39 @@ test("the preview in the chat says what the plan is, and nothing anyone answered
   assert.match(page, /noindex/);
   assert.doesNotMatch(page, /<script>|Priscilla|Carlton|47|from=chat/);
   assert.doesNotMatch(withPreview("<!-- preview -->", "https://nodd.test/", null), /noindex/);
+});
+
+const FITZROYS = [
+  { id: 1, name: "Fitzroy", latitude: -39.05, longitude: 174.1, population: 3650, country: "New Zealand", country_code: "NZ", admin1: "Taranaki" },
+  { id: 2, name: "Fitzroy", latitude: -34.75, longitude: 150.5, country: "Australia", country_code: "AU", admin1: "New South Wales" },
+  { id: 3, name: "Fitzroy", latitude: -37.8, longitude: 144.98, population: 10431, country: "Australia", country_code: "AU", admin1: "Victoria", admin2: "Yarra" },
+];
+/** The map refuses, as it does to some shared servers. The list of place names still answers. */
+function mapRefuses() {
+  const asked: string[] = [];
+  const get = (async (url: URL | string) => {
+    const { hostname, searchParams } = new URL(String(url));
+    asked.push(hostname);
+    if (hostname === "photon.komoot.io") return new Response("", { status: 521 });
+    if (searchParams.get("name") !== "Fitzroy") return Response.json({});
+    // Like the real one, it leaves out smaller places unless it's asked about one country.
+    const only = searchParams.get("countryCode");
+    return Response.json({ results: FITZROYS.filter((f) => (only ? f.country_code === only : f.id !== 2)) });
+  }) as typeof fetch;
+  return { get, asked };
+}
+
+test("suburbs can still be found when the map refuses us, with the one in your own country first", async () => {
+  const { get, asked } = mapRefuses();
+  const spots = await findSpots("Fitzroy", undefined, true, get, "AU");
+  assert.deepEqual(spots.map((s) => s.label), ["Fitzroy, Victoria, Australia", "Fitzroy, New South Wales, Australia", "Fitzroy, Taranaki, New Zealand"]);
+  assert.deepEqual(await findSpots("Nowhere at all", undefined, true, get), []);
+  assert.equal(asked.filter((host) => host.startsWith("photon")).length, 1, "a refusal is remembered, not tried again on every key press");
+});
+
+test("without the map, an address is placed by its suburb, and never by one far away with the same name", async () => {
+  const { get } = mapRefuses();
+  const near = spot("Brunswick");
+  assert.equal((await findSpots("Alpha, 340 Test St, Fitzroy VIC 3065, Australia", near, false, get))[0]?.lat, -37.8);
+  assert.deepEqual(await findSpots("Alpha, 1 Test St, Fitzroy", { ...near, lat: 51.5, lon: -0.1 }, false, get), []);
 });

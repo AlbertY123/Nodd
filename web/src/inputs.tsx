@@ -16,6 +16,7 @@ export function WhereInput({ label, placeholder, value, onChange }: { label: str
     if (value || text.trim().length < 2) return setSpots([]);
     const stop = new AbortController();
     const timer = setTimeout(async () => {
+      setNote("Looking...");
       try {
         const found = (await api.where(text, stop.signal)).spots;
         setSpots(found);
@@ -61,7 +62,7 @@ export function WhereInput({ label, placeholder, value, onChange }: { label: str
               <b>{s.name}</b> <span>{rest(s)}</span>
             </li>
           ))}
-          <li className="credit" role="presentation">Places from OpenStreetMap</li>
+          <li className="credit" role="presentation">Places from OpenStreetMap and GeoNames</li>
         </ul>
       )}
       {value ? <p className="quiet">{rest(value)}</p> : note && <p className="quiet" role="status">{note}</p>}

@@ -72,7 +72,58 @@ export function openState(place: Place, pick: Pick): OpenState {
 // ---------- places on the map ----------
 
 /** Photon is a free search over OpenStreetMap. https://photon.komoot.io */
-export async function findSpots(query: string, near?: Spot, wholeAreasOnly = true, get: typeof fetch = fetch, retry = true): Promise<Spot[]> {
+/** When the map last turned us away. It refuses some shared servers, Cloudflare's included, so there's no point asking again straight away. */
+const refused = new WeakMap<typeof fetch, number>();
+const TRY_AGAIN_AFTER = 10 * 60_000;
+
+/** Finds suburbs and cities, or one address near somewhere. If the map won't answer, a list of the world's place names does. */
+export async function findSpots(query: string, near?: Spot, wholeAreasOnly = true, get: typeof fetch = fetch, country?: string): Promise<Spot[]> {
+  if (Date.now() - (refused.get(get) ?? -Infinity) > TRY_AGAIN_AFTER) {
+    try {
+      return await photon(query, near, wholeAreasOnly, get);
+    } catch {
+      refused.set(get, Date.now());
+    }
+  }
+  if (wholeAreasOnly || !near) return placeNames(query, get, country);
+  // The list has suburbs but not streets, so use the suburb in the address. That's close enough to estimate a trip.
+  const parts = query.split(",").map((part) => part.replace(/\b(\w*\d\w*|[A-Z]{2,3})\b/g, "").trim()).filter((part) => part.length > 2);
+  for (const part of parts.reverse().slice(0, 3)) {
+    const [closest] = (await placeNames(part, get)).map((spot) => ({ spot, away: kmBetween([spot.lat, spot.lon], [near.lat, near.lon]) })).filter((x) => x.away < 40).sort((a, b) => a.away - b.away);
+    if (closest) return [closest.spot];
+  }
+  return [];
+}
+
+interface PlaceName { id: number; name: string; latitude: number; longitude: number; population?: number; country?: string; country_code?: string; admin1?: string; admin2?: string }
+async function placeNames(query: string, get: typeof fetch, country?: string): Promise<Spot[]> {
+  const ask = async (only?: string): Promise<PlaceName[]> => {
+    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+    url.searchParams.set("name", query);
+    url.searchParams.set("count", "20");
+    url.searchParams.set("language", "en");
+    if (only) url.searchParams.set("countryCode", only);
+    const response = await get(url, { headers: { "user-agent": "Nodd" }, signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error(`Place names failed (${response.status})`);
+    return ((await response.json()) as { results?: PlaceName[] }).results ?? [];
+  };
+  // Asked twice, because the 20 best-known Richmonds in the world don't include the one in Melbourne.
+  const both = await Promise.all([ask(), ...(country && /^[A-Z]{2}$/.test(country) ? [ask(country)] : [])]);
+  const results = [...new Map(both.flat().map((r) => [r.id, r])).values()];
+  // Bigger places first. The exact name counts for more, and so does your own country. Paris is still Paris.
+  const size = (r: PlaceName) => (r.population ?? 1000) * (country && r.country_code === country ? 50 : 1) * (r.name.toLowerCase() === query.trim().toLowerCase() ? 5 : 1);
+  const seen = new Set<string>();
+  return results.sort((a, b) => size(b) - size(a)).flatMap((r) => {
+    const label = (...bits: (string | undefined)[]) => bits.filter((x, i, all) => x && all.indexOf(x) === i).join(", ");
+    const short = label(r.name, r.admin1, r.country);
+    const name = seen.has(short) ? label(r.name, r.admin2, r.admin1, r.country) : short;
+    if (seen.has(name)) return [];
+    seen.add(name);
+    return [{ label: name, name: r.name, country: r.country_code ?? "", lat: r.latitude, lon: r.longitude }];
+  }).slice(0, 5);
+}
+
+async function photon(query: string, near: Spot | undefined, wholeAreasOnly: boolean, get: typeof fetch, retry = true): Promise<Spot[]> {
   const url = new URL("https://photon.komoot.io/api/");
   url.searchParams.set("q", query);
   url.searchParams.set("limit", "5");
@@ -82,10 +133,10 @@ export async function findSpots(query: string, near?: Spot, wholeAreasOnly = tru
     url.searchParams.set("lat", String(near.lat));
     url.searchParams.set("lon", String(near.lon));
   }
-  const response = await get(url, { headers: { "user-agent": "Nodd" }, signal: AbortSignal.timeout(8000) });
+  const response = await get(url, { headers: { "user-agent": "Nodd" }, signal: AbortSignal.timeout(5000) });
   if (retry && (response.status === 429 || response.status === 503)) {
     await new Promise((done) => setTimeout(done, 1200));
-    return findSpots(query, near, wholeAreasOnly, get, false);
+    return photon(query, near, wholeAreasOnly, get, false);
   }
   if (!response.ok) throw new Error(`Place lookup failed (${response.status})`);
   const data = (await response.json()) as { features: { properties: Record<string, string>; geometry: { coordinates: [number, number] } }[] };

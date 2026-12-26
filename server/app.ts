@@ -72,8 +72,9 @@ export function openRoutes(app: Hono) {
     const query = words((await c.req.json<{ query: string }>()).query, 80);
     if (query.length < 2) return c.json({ spots: [] });
     try {
-      return c.json({ spots: await findSpots(query) });
-    } catch {
+      return c.json({ spots: await findSpots(query, undefined, true, fetch, c.req.header("cf-ipcountry")) });
+    } catch (error) {
+      console.error((error as Error).message); // Says why, never what was typed.
       throw new Oops(409, "We couldn't look that up just now. Try again in a moment.");
     }
   });
