@@ -1,6 +1,6 @@
 import { getRequestListener } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,8 @@ import { WebSocketServer } from "ws";
 import * as Sentry from "@sentry/node";
 import { createApp } from "./app.ts";
 import { openAiModel } from "./model.ts";
-import { openStore } from "./store.ts";
+import { withPreview } from "./preview.ts";
+import { openStore } from "./sqlite.ts";
 import { realWeb } from "./web.ts";
 
 const dev = process.argv.includes("--dev");
@@ -52,6 +53,12 @@ if (dev) {
     console.error("Run `npm run build` first.");
     process.exit(1);
   }
+  const page = readFileSync("dist/index.html", "utf8");
+  for (const path of ["/", "/p/:id"])
+    app.get(path, (c) => {
+      const id = c.req.param("id");
+      return c.html(withPreview(page, c.req.url, id && store.plan(id) ? viewFor(id, null).plan : null));
+    });
   app.use("*", serveStatic({ root: "./dist", rewriteRequestPath: pageFor }));
   handle = (req, res) => void api(req, res);
 }
@@ -61,20 +68,23 @@ const sockets = new WebSocketServer({ noServer: true });
 function open(host: string, ready?: () => void) {
   const server = createServer(handle);
   server.on("upgrade", (req, socket, head) => {
-    if (req.url !== "/live") return; // Vite has its own.
+    if (!req.url!.startsWith("/live/")) return; // Vite has its own.
     sockets.handleUpgrade(req, socket, head, (ws) => {
       // The first message says which plan and which friend. It never goes in a URL, so it can't end up in a log.
-      ws.once("message", (raw) => {
+      // A phone says it again after waking up, to get the latest.
+      let stop: (() => void) | null = null;
+      ws.on("message", (raw) => {
         try {
           const { planId, token } = JSON.parse(String(raw)) as { planId: string; token: string | null };
           const send = () => ws.send(JSON.stringify(viewFor(planId, token)));
           send();
-          const stop = listen(planId, send);
-          ws.on("close", stop);
+          stop?.();
+          stop = listen(planId, send);
         } catch {
           ws.close();
         }
       });
+      ws.on("close", () => stop?.());
       ws.on("error", () => ws.close());
     });
   });

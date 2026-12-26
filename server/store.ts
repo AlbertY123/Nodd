@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { dbSpan } from "./trace.ts";
 import type { Answers, Change, Friend, Pick, Place, Spot, Status } from "./types.ts";
 
@@ -17,31 +16,40 @@ export interface PlanRow {
 }
 
 const id = (bytes: number) => randomBytes(bytes).toString("base64url");
+export const newPlanId = () => id(6);
 const parse = <T>(value: unknown, fallback: T): T => (typeof value === "string" ? (JSON.parse(value) as T) : fallback);
 
-export function openStore(file: string) {
-  const db = new DatabaseSync(file);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE IF NOT EXISTS plans (
-      id TEXT PRIMARY KEY, what TEXT NOT NULL, spot TEXT NOT NULL, days TEXT NOT NULL, status TEXT NOT NULL,
-      starter_key TEXT NOT NULL, places TEXT NOT NULL DEFAULT '[]', pick TEXT, change TEXT,
-      closed TEXT NOT NULL DEFAULT '[]', too_few INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE TABLE IF NOT EXISTS friends (
-      id TEXT PRIMARY KEY, plan_id TEXT NOT NULL REFERENCES plans(id), token TEXT NOT NULL UNIQUE,
-      name TEXT NOT NULL, coming_from TEXT NOT NULL, colour INTEGER NOT NULL,
-      starter INTEGER NOT NULL, answered INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0
-    );
-    -- Private to one friend. Kept apart so nothing that loads a group can load these by accident.
-    CREATE TABLE IF NOT EXISTS private_answers (friend_id TEXT PRIMARY KEY REFERENCES friends(id), answers TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS private_reasons (friend_id TEXT PRIMARY KEY REFERENCES friends(id), reasons TEXT NOT NULL);
-  `);
+/** The few things Nodd needs from SQLite. A computer and a Cloudflare room each bring their own. */
+export type SqlValue = string | number | null;
+export interface Db {
+  exec(sql: string): void;
+  all(sql: string, values: SqlValue[]): Record<string, unknown>[];
+  /** All of it happens, or none of it does. */
+  together(work: () => void): void;
+}
 
-  const run = (what: string, sql: string, ...values: SQLInputValue[]) => dbSpan(what, sql, () => db.prepare(sql).run(...values));
-  const get = (what: string, sql: string, ...values: SQLInputValue[]) => dbSpan(what, sql, () => db.prepare(sql).get(...values));
-  const all = (what: string, sql: string, ...values: SQLInputValue[]) => dbSpan(what, sql, () => db.prepare(sql).all(...values));
+const TABLES = `
+  CREATE TABLE IF NOT EXISTS plans (
+    id TEXT PRIMARY KEY, what TEXT NOT NULL, spot TEXT NOT NULL, days TEXT NOT NULL, status TEXT NOT NULL,
+    starter_key TEXT NOT NULL, places TEXT NOT NULL DEFAULT '[]', pick TEXT, change TEXT,
+    closed TEXT NOT NULL DEFAULT '[]', too_few INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS friends (
+    id TEXT PRIMARY KEY, plan_id TEXT NOT NULL REFERENCES plans(id), token TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL, coming_from TEXT NOT NULL, colour INTEGER NOT NULL,
+    starter INTEGER NOT NULL, answered INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0
+  );
+  -- Private to one friend. Kept apart so nothing that loads a group can load these by accident.
+  CREATE TABLE IF NOT EXISTS private_answers (friend_id TEXT PRIMARY KEY REFERENCES friends(id), answers TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS private_reasons (friend_id TEXT PRIMARY KEY REFERENCES friends(id), reasons TEXT NOT NULL);
+`;
+
+export function makeStore(db: Db) {
+  db.exec(TABLES);
+
+  const all = (what: string, sql: string, ...values: SqlValue[]) => dbSpan(what, sql, () => db.all(sql, values));
+  const get = (what: string, sql: string, ...values: SqlValue[]) => all(what, sql, ...values)[0];
+  const run = (what: string, sql: string, ...values: SqlValue[]) => void all(what, sql, ...values);
 
   const toPlan = (r: Record<string, unknown>): PlanRow => ({
     id: r.id as string,
@@ -67,12 +75,11 @@ export function openStore(file: string) {
   });
 
   // A search that was running when the server stopped can't finish, so let the starter try again.
-  db.prepare("UPDATE plans SET status = 'asking' WHERE status = 'working'").run();
+  db.exec("UPDATE plans SET status = 'asking' WHERE status = 'working'");
 
   return {
     /** The starter key stays on the phone that made the plan, so whoever joins first can't take it over. */
-    createPlan(what: string, where: Spot, days: string[]): { planId: string; starterKey: string } {
-      const planId = id(6);
+    createPlan(what: string, where: Spot, days: string[], planId = newPlanId()): { planId: string; starterKey: string } {
       const starterKey = id(18);
       run("INSERT plans", "INSERT INTO plans (id, what, spot, days, status, starter_key) VALUES (?, ?, ?, ?, 'asking', ?)", planId, what, JSON.stringify(where), JSON.stringify(days), starterKey);
       return { planId, starterKey };
@@ -83,23 +90,18 @@ export function openStore(file: string) {
     },
     /** Moves a plan on only if it is still where we think it is, so two taps can't start two searches. */
     moveStatus(planId: string, from: Status, to: Status): boolean {
-      return run("UPDATE plans", "UPDATE plans SET status = ? WHERE id = ? AND status = ?", to, planId, from).changes === 1;
+      return !!get("UPDATE plans", "UPDATE plans SET status = ? WHERE id = ? AND status = ? RETURNING id", to, planId, from);
     },
     savePlaces(planId: string, places: Place[]) {
       run("UPDATE plans", "UPDATE plans SET places = ? WHERE id = ?", JSON.stringify(places), planId);
     },
     finish(planId: string, result: { pick: Pick | null; change: Change | null; tooFew: boolean; why: Map<string, string[]> }) {
-      db.exec("BEGIN");
-      try {
+      db.together(() => {
         run("UPDATE plans", "UPDATE plans SET status = ?, pick = ?, change = ?, too_few = ? WHERE id = ?",
           result.pick ? "on" : "none", result.pick ? JSON.stringify(result.pick) : null, result.change ? JSON.stringify(result.change) : null, result.tooFew ? 1 : 0, planId);
         run("DELETE private_reasons", "DELETE FROM private_reasons WHERE friend_id IN (SELECT id FROM friends WHERE plan_id = ?)", planId);
         for (const [friendId, why] of result.why) run("INSERT private_reasons", "INSERT INTO private_reasons (friend_id, reasons) VALUES (?, ?)", friendId, JSON.stringify(why));
-        db.exec("COMMIT");
-      } catch (error) {
-        db.exec("ROLLBACK");
-        throw error;
-      }
+      });
     },
     saveClosed(planId: string, closed: string[]) {
       run("UPDATE plans", "UPDATE plans SET closed = ? WHERE id = ?", JSON.stringify(closed), planId);
@@ -146,7 +148,6 @@ export function openStore(file: string) {
     whyFor(friendId: string): string[] {
       return parse<string[]>(get("SELECT private_reasons", "SELECT reasons FROM private_reasons WHERE friend_id = ?", friendId)?.reasons, []);
     },
-    close: () => db.close(),
   };
 }
-export type Store = ReturnType<typeof openStore>;
+export type Store = ReturnType<typeof makeStore>;

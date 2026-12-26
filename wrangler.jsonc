@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nodd",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Its own address would have the account's name in it. People come in through worker/front instead.
+  "workers_dev": false,
+  "preview_urls": false,
+  // The shared code asks for Sentry's Node package. This is the same thing for Cloudflare.
+  "alias": { "@sentry/node": "@sentry/cloudflare" },
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/", "/p/*", "/api/*", "/live/*"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "ERRANDS", "class_name": "Errands" },
+      { "name": "ALLOWANCE", "class_name": "Allowance" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Errands", "Allowance"] }],
+  // Per person, per minute.
+  "ratelimits": [
+    { "name": "TAPS", "namespace_id": "4601", "simple": { "limit": 120, "period": 60 } },
+    { "name": "NEW_PLANS", "namespace_id": "4602", "simple": { "limit": 8, "period": 60 } }
+  ],
+  // What the public copy gives away. The OpenAI key has its own, higher limit and expires a little later, so anyone who's started can finish.
+  "vars": { "NODD_ENVIRONMENT": "live", "FREE_PLANS": "60", "FREE_PLANS_EACH_A_DAY": "5", "FREE_UNTIL": "2027-01-08T12:00:00Z" }
+}

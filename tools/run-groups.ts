@@ -5,7 +5,7 @@ import { NOTHING_STATED, settleOrdinaryThings } from "../server/check.ts";
 import { openAiModel, type Model } from "../server/model.ts";
 import { createPlanner } from "../server/plan.ts";
 import { RELEASE } from "../server/settings.ts";
-import { openStore } from "../server/store.ts";
+import { openStore } from "../server/sqlite.ts";
 import type { Place } from "../server/types.ts";
 import { realWeb } from "../server/web.ts";
 import { TEST_GROUPS, type TestGroup } from "./groups.ts";

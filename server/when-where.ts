@@ -72,7 +72,7 @@ export function openState(place: Place, pick: Pick): OpenState {
 // ---------- places on the map ----------
 
 /** Photon is a free search over OpenStreetMap. https://photon.komoot.io */
-export async function findSpots(query: string, near?: Spot, wholeAreasOnly = true, retry = true): Promise<Spot[]> {
+export async function findSpots(query: string, near?: Spot, wholeAreasOnly = true, get: typeof fetch = fetch, retry = true): Promise<Spot[]> {
   const url = new URL("https://photon.komoot.io/api/");
   url.searchParams.set("q", query);
   url.searchParams.set("limit", "5");
@@ -82,10 +82,10 @@ export async function findSpots(query: string, near?: Spot, wholeAreasOnly = tru
     url.searchParams.set("lat", String(near.lat));
     url.searchParams.set("lon", String(near.lon));
   }
-  const response = await fetch(url, { headers: { "user-agent": "Nodd" }, signal: AbortSignal.timeout(8000) });
+  const response = await get(url, { headers: { "user-agent": "Nodd" }, signal: AbortSignal.timeout(8000) });
   if (retry && (response.status === 429 || response.status === 503)) {
     await new Promise((done) => setTimeout(done, 1200));
-    return findSpots(query, near, wholeAreasOnly, false);
+    return findSpots(query, near, wholeAreasOnly, get, false);
   }
   if (!response.ok) throw new Error(`Place lookup failed (${response.status})`);
   const data = (await response.json()) as { features: { properties: Record<string, string>; geometry: { coordinates: [number, number] } }[] };

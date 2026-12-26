@@ -6,15 +6,15 @@ import { createPlanner } from "./plan.ts";
 import { RELEASE, SENTRY_ENVIRONMENT } from "./settings.ts";
 import type { PlanRow, Store } from "./store.ts";
 import type { Answers, Friend, PhoneView, Rule, Spot } from "./types.ts";
-import type { Web } from "./web.ts";
+import type { Web } from "./pages.ts";
 import { currencyFor, dayLabel, dayName, findSpots, FIRST_HOUR, isDate, LAST_HOUR, shiftDays, ticketFor } from "./when-where.ts";
 
 const MAX_FRIENDS = 6;
 const MAX_DAYS = 4;
 
 class Oops extends Error {
-  status: 400 | 403 | 404 | 409;
-  constructor(status: 400 | 403 | 404 | 409, message: string) {
+  status: 400 | 402 | 403 | 404 | 409;
+  constructor(status: 400 | 402 | 403 | 404 | 409, message: string) {
     super(message);
     this.status = status;
   }
@@ -38,13 +38,66 @@ function days(value: unknown): string[] {
 const rules = (value: unknown): Rule[] =>
   Array.isArray(value) ? value.map((r) => ({ text: words(r?.text, 120), must: r?.must === true })).filter((r) => r.text).slice(0, 8) : [];
 
-export function createApp({ store, model, web, demo = false, askMs }: { store: Store; model: Model; web: Web; demo?: boolean; askMs?: number }) {
+/** The public copy gives away a set number of plans, then asks for the starter's own OpenAI key. */
+export interface Purse {
+  /** Null if it's paid for. If not, a sentence saying why, and the starter is asked for a key. */
+  take(kind: "search" | "note"): string | null;
+  /** Throws a readable message if the key doesn't work. */
+  addKey(key: string): Promise<void>;
+  paying(): "free" | "own key" | "nobody";
+}
+
+export interface AppParts {
+  store: Store;
+  model: Model;
+  web: Web;
+  demo?: boolean;
+  askMs?: number;
+  /** Told after every change, for phones that are connected some other way than `listen`. */
+  changed?: (planId: string) => void;
+  /** Given each search, for a server that would otherwise stop once the tap has been answered. */
+  background?: (search: Promise<void>) => void;
+  /** Who pays for this plan's searches. Left out when it's simply whoever runs Nodd. */
+  purse?: Purse;
+  /** Plans get this name instead of a new one. */
+  planId?: string;
+}
+
+/** The two questions that aren't about any one plan. */
+export function openRoutes(app: Hono) {
+  app.get("/api/config", (c) => c.json({ dsn: process.env.SENTRY_BROWSER_DSN || null, release: RELEASE, environment: SENTRY_ENVIRONMENT }));
+
+  // POST, so where someone lives never ends up in an address or a log.
+  app.post("/api/where", async (c) => {
+    const query = words((await c.req.json<{ query: string }>()).query, 80);
+    if (query.length < 2) return c.json({ spots: [] });
+    try {
+      return c.json({ spots: await findSpots(query) });
+    } catch {
+      throw new Oops(409, "We couldn't look that up just now. Try again in a moment.");
+    }
+  });
+}
+
+export function sayWhatWentWrong(app: Hono) {
+  app.onError((error, c) => {
+    // 402 is "payment required": the phone shows the box for a key.
+    if (error instanceof Oops) return c.json({ error: error.message, ...(error.status === 402 ? { needsKey: true } : {}) }, error.status);
+    if (error instanceof SyntaxError) return c.json({ error: "That didn't come through properly. Try again." }, 400);
+    console.error(error.message);
+    Sentry.captureException(error);
+    return c.json({ error: "Something went wrong on our side. Try again." }, 500);
+  });
+}
+
+export function createApp({ store, model, web, demo = false, askMs, changed, background, purse, planId: givenId }: AppParts) {
   const listeners = new Map<string, Set<() => void>>();
   /** Every open phone in the group hears about a change in the same moment. */
   function tellEveryone(planId: string) {
     // Redrawing phones isn't part of working out a plan, so it stays out of the plan's trace.
     Sentry.withActiveSpan(null, () => {
       for (const listener of listeners.get(planId) ?? []) listener();
+      changed?.(planId);
     });
   }
   function listen(planId: string, listener: () => void) {
@@ -88,6 +141,7 @@ export function createApp({ store, model, web, demo = false, askMs }: { store: S
         change: me ? plan.change : null,
         tooFew: plan.tooFew,
         problem: me ? now.problem : null,
+        needsKey: !!me && purse?.paying() === "nobody",
       },
       me: me && {
         name: me.name,
@@ -106,13 +160,7 @@ export function createApp({ store, model, web, demo = false, askMs }: { store: S
   }
 
   const app = new Hono();
-  app.onError((error, c) => {
-    if (error instanceof Oops) return c.json({ error: error.message }, error.status);
-    if (error instanceof SyntaxError) return c.json({ error: "That didn't come through properly. Try again." }, 400);
-    console.error(error.message);
-    Sentry.captureException(error);
-    return c.json({ error: "Something went wrong on our side. Try again." }, 500);
-  });
+  sayWhatWentWrong(app);
   /** Puts a whole group's traces together in Sentry, and names the request after what it does. */
   const label = (name: string, planId?: string) => {
     if (planId) Sentry.setConversationId(planId);
@@ -120,25 +168,25 @@ export function createApp({ store, model, web, demo = false, askMs }: { store: S
     if (span) Sentry.updateSpanName(Sentry.getRootSpan(span), name);
   };
 
-  app.get("/api/config", (c) => c.json({ dsn: process.env.SENTRY_BROWSER_DSN || null, release: RELEASE, environment: SENTRY_ENVIRONMENT }));
+  const run: typeof planner.run = (...job) => {
+    const search = planner.run(...job);
+    background?.(search);
+    return search;
+  };
+  const pay = (kind: "search" | "note") => {
+    const no = purse?.take(kind);
+    if (no) throw new Oops(402, no);
+  };
 
-  // POST, so where someone lives never ends up in an address or a log.
-  app.post("/api/where", async (c) => {
-    const query = words((await c.req.json<{ query: string }>()).query, 80);
-    if (query.length < 2) return c.json({ spots: [] });
-    try {
-      return c.json({ spots: await findSpots(query) });
-    } catch {
-      throw new Oops(409, "We couldn't look that up just now. Try again in a moment.");
-    }
-  });
+  openRoutes(app);
+  app.get("/api/free", (c) => c.json(null)); // Nothing's being given away on your own computer.
 
   app.post("/api/plans", async (c) => {
     label("Start a plan");
     const body = await c.req.json<{ what: string; where: Spot; days: string[] }>();
     const what = words(body.what, 120);
     if (what.length < 2) throw new Oops(400, "Say what you're up for.");
-    return c.json(store.createPlan(what, spot(body.where, "Pick a place from the list."), days(body.days)));
+    return c.json(store.createPlan(what, spot(body.where, "Pick a place from the list."), days(body.days), givenId));
   });
 
   app.get("/api/plans/:id", (c) => c.json(viewFor(c.req.param("id"), c.req.header("x-nodd-friend") ?? null)));
@@ -173,6 +221,7 @@ export function createApp({ store, model, web, demo = false, askMs }: { store: S
     const note = words(body.note, 400);
     const before = store.answersOf(me.id);
     const known = before && before.note === note ? before.rules : null;
+    if (note && !known) pay("note");
     const answers: Answers = { free, spend: body.spend, note, rules: known ?? (await planner.readNote(plan, me, note)), agreed: [] };
     store.saveAnswers(me.id, answers);
     // Nothing new to check, so they're done.
@@ -202,7 +251,24 @@ export function createApp({ store, model, web, demo = false, askMs }: { store: S
     const going = store.friends(plan.id).filter((f) => !f.out);
     if (going.length < 2) throw new Oops(409, "You need at least two people.");
     if (going.some((f) => !f.answered)) throw new Oops(409, "Not everyone has answered yet.");
-    if (store.moveStatus(plan.id, "asking", "working")) void planner.run(plan.id, null);
+    if (plan.status !== "asking") return c.json({ ok: true });
+    pay("search");
+    if (store.moveStatus(plan.id, "asking", "working")) void run(plan.id, null);
+    return c.json({ ok: true });
+  });
+
+  /** The free plans have run out, so the starter is paying for this one. */
+  app.post("/api/plans/:id/key", async (c) => {
+    const plan = needPlan(c.req.param("id"));
+    const me = needFriend(plan.id, c.req.header("x-nodd-friend"));
+    if (!purse) throw new Oops(404, "This copy of Nodd doesn't need a key.");
+    if (!me.starter) throw new Oops(403, "Only the person who started the plan can do that.");
+    try {
+      await purse.addKey(words((await c.req.json<{ key: string }>()).key, 300));
+    } catch (error) {
+      throw new Oops(402, (error as Error).message);
+    }
+    tellEveryone(plan.id);
     return c.json({ ok: true });
   });
 
@@ -229,24 +295,26 @@ export function createApp({ store, model, web, demo = false, askMs }: { store: S
     const leave = () => {
       lock();
       store.dropOut(me.id);
-      void planner.run(plan.id, { kind: "dropout", name: me.name });
+      void run(plan.id, { kind: "dropout", name: me.name });
       return c.json({ result: "out" });
     };
 
     if (body.what === "cant-make-it") return leave();
     if (body.what === "closed") {
+      pay("search");
       lock();
       store.saveClosed(plan.id, [...plan.closed, plan.pick.placeId]);
-      void planner.run(plan.id, { kind: "closed" });
+      void run(plan.id, { kind: "closed" });
       return c.json({ result: "replan" });
     }
     const said = words(body.words, 300);
     if (body.what !== "words" || !said) throw new Oops(400, "Tell us what's changed.");
+    pay("search");
     // Checked privately first. If the plan still suits them, nobody else hears about it.
     const result = await planner.readUpdate(plan, me, said);
     if (result === "replan") {
       lock();
-      void planner.run(plan.id, { kind: "answers" });
+      void run(plan.id, { kind: "answers" });
     }
     return c.json({ result });
   });
@@ -268,7 +336,7 @@ export function createApp({ store, model, web, demo = false, askMs }: { store: S
       const { group } = await c.req.json<{ group: DemoGroup }>();
       if (!Object.hasOwn(DEMO_GROUPS, group)) throw new Oops(400, "No such group.");
       const made = DEMO_GROUPS[group]();
-      const { planId, starterKey } = store.createPlan(made.what, made.where, made.days);
+      const { planId, starterKey } = store.createPlan(made.what, made.where, made.days, givenId);
       const phones = made.people.map((person, i) => {
         const { friend, token } = store.addFriend(planId, person.name, person.from, i === 0 ? starterKey : undefined);
         store.saveAnswers(friend.id, person.answers);

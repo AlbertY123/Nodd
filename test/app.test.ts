@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createApp } from "../server/app.ts";
+import { createApp, type Purse } from "../server/app.ts";
 import { brokenLimits, NOTHING_STATED, privateSlips, privateTopicsIn, settleOrdinaryThings } from "../server/check.ts";
 import { hours, nextWeekend } from "../server/demo.ts";
 import type { Model } from "../server/model.ts";
-import { openStore } from "../server/store.ts";
+import { withPreview } from "../server/preview.ts";
+import { openStore } from "../server/sqlite.ts";
 import type { Answers, PhoneView, Place, Spot } from "../server/types.ts";
 import { assertPublic, type Web } from "../server/web.ts";
 import { clockLabel, freeInWords, isFreeFor, openState } from "../server/when-where.ts";
@@ -81,9 +82,9 @@ const PEOPLE: Record<string, { free: string[]; spend: number | null; note: strin
   Theo: { free: hours(sat, 18, 23), spend: null, note: "my ex Priscilla lives in Carlton" },
   Jonah: { free: hours(sat, 18, 23), spend: 33, note: "" },
 };
-async function group(script: Script, askMs = 40) {
+async function group(script: Script, askMs = 40, purse?: Purse) {
   const { model, calls } = scripted(script);
-  const { app, listen, viewFor } = createApp({ store: openStore(":memory:"), model, askMs, web: { ...web, open: async (url) => {
+  const { app, listen, viewFor } = createApp({ store: openStore(":memory:"), model, askMs, purse, web: { ...web, open: async (url) => {
     script.opened?.push(url);
     if (script.wontOpen && url.includes(script.wontOpen)) throw new Error("The page answered 403");
     return web.open(url);
@@ -444,4 +445,48 @@ test("the browser won't open anything that isn't on the public internet", async 
   for (const url of ["http://127.0.0.1/", "http://10.0.0.1/", "http://192.168.0.1/", "http://169.254.169.254/", "http://[::1]/", "http://[::ffff:127.0.0.1]/", "http://[2002:7f00:1::]/", "http://[2001::1]/", "file:///etc/passwd", "http://0x7f.1/"]) await assert.rejects(assertPublic(url), `${url} was allowed`);
   await assertPublic("https://1.1.1.1/");
   await assertPublic("https://[2606:4700:4700::1111]/");
+});
+
+test("when the free searches run out, the starter's own key gets the plan going again", async () => {
+  let key = "";
+  const purse: Purse = {
+    take: (kind) => (kind === "note" || key ? null : "The free searches have run out."),
+    addKey: async (given) => {
+      if (given !== "sk-good") throw new Error("OpenAI doesn't recognise that key.");
+      key = given;
+    },
+    paying: () => (key ? "own key" : "nobody"),
+  };
+  const g = await group({ planner: askThenAnnounce("alpha") }, 40, purse);
+  const refused = await g.post("Mina", "find");
+  assert.deepEqual([refused.status, refused.body], [402, { error: "The free searches have run out.", needsKey: true }]);
+  assert.equal(g.see("Mina").plan.status, "asking", "nothing starts until it's paid for");
+  assert.ok(g.see("Mina").plan.needsKey);
+
+  assert.equal((await g.post("Theo", "key", { key: "sk-good" })).status, 403, "only the starter is asked to pay");
+  assert.equal((await g.post("Mina", "key", { key: "sk-bad" })).status, 402);
+  assert.equal((await g.post("Mina", "key", { key: "sk-good" })).status, 200);
+  assert.ok(!g.see("Mina").plan.needsKey);
+  await g.find();
+  assert.equal(g.see("Mina").plan.status, "on");
+  assert.ok(!JSON.stringify([g.see("Mina"), g.see("Theo"), g.calls]).includes("sk-good"), "the key never goes to a phone or an agent");
+});
+
+test("a search that's already paid for finishes, even if the free ones run out while it's going", async () => {
+  let left = 1;
+  const purse: Purse = { take: (kind) => (kind === "note" || left-- > 0 ? null : "The free searches have run out."), addKey: async () => {}, paying: () => "free" };
+  const g = await group({ planner: askThenAnnounce("alpha") }, 40, purse);
+  await g.find();
+  assert.equal(left, 0);
+  assert.equal(g.see("Mina").plan.status, "on");
+});
+
+test("the preview in the chat says what the plan is, and nothing anyone answered", async () => {
+  const g = await group({ planner: [] });
+  const page = withPreview("<head><!-- preview --></head>", `https://nodd.test/p/${g.planId}?from=chat`, { ...g.see("Mina").plan, what: `Dinner "<script>"` });
+  assert.match(page, /og:title" content="Dinner &#34;&#60;script&#62;&#34;, around Fitzroy"/);
+  assert.match(page, /Mina started a plan\./);
+  assert.match(page, /noindex/);
+  assert.doesNotMatch(page, /<script>|Priscilla|Carlton|47|from=chat/);
+  assert.doesNotMatch(withPreview("<!-- preview -->", "https://nodd.test/", null), /noindex/);
 });

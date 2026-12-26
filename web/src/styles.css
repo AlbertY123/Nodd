@@ -185,3 +185,12 @@ a.second { display: grid; place-content: center; text-align: center; text-decora
 .phone p { color: #9b9e95; height: 100%; display: grid; place-content: center; font-size: 15px; }
 .stage nav { display: flex; justify-content: center; gap: 22px; }
 .stage nav button { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; color: var(--soft); font-size: 14px; }
+
+/* what's left of the free plans */
+.free { text-align: left; font-size: 15px; color: var(--soft); }
+.free b { color: var(--ink); }
+.free > div { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.free i { display: block; height: 100%; background: var(--ink); }
+.own-key { margin-top: 26px; }
+.own-key .quiet { margin-top: 10px; }
+.own-key a { color: inherit; font-weight: 600; text-underline-offset: 3px; }

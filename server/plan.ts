@@ -9,7 +9,7 @@ import { RECORD_WORDS } from "./settings.ts";
 import type { Model } from "./model.ts";
 import type { PlanRow, Store } from "./store.ts";
 import type { Change, Friend, PhoneView, Pick, Place, Rule } from "./types.ts";
-import type { Web } from "./web.ts";
+import type { Web } from "./pages.ts";
 import { currencyFor, inMoney, tripMinutes } from "./when-where.ts";
 
 const PLACES_WANTED = 6;

@@ -8,8 +8,7 @@ export interface ModelReply { output: ResponseOutputItem[]; output_text: string 
 /** Swapped for a scripted one in tests. */
 export type Model = (request: ResponseCreateParamsNonStreaming) => Promise<ModelReply>;
 
-export function openAiModel(): Model {
-  const client = new OpenAI({ maxRetries: 2, timeout: 60_000 });
+export function openAiModel(client = new OpenAI({ maxRetries: 2, timeout: 60_000 })): Model {
   return (request) => client.responses.create(request);
 }
 

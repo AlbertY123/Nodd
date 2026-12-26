@@ -14,6 +14,7 @@ function Demo() {
   const [planId, setPlanId] = useState<string | null>(null);
   const [prepared, setPrepared] = useState(false);
   const [scale, setScale] = useState(1);
+  const [problem, setProblem] = useState<string | null>(null);
   const row = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,6 +38,8 @@ function Demo() {
   };
   const skipTo = async (group: "ready" | "stuck") => {
     const response = await fetch("/api/demo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ group }) });
+    if (!response.ok) return setProblem(((await response.json()) as { error: string }).error);
+    setProblem(null);
     const made = (await response.json()) as { planId: string; phones: { seat: string; token: string }[] };
     for (const phone of made.phones) localStorage.setItem(keyFor(made.planId, phone.seat), phone.token);
     setPlanId(made.planId);
@@ -66,6 +69,7 @@ function Demo() {
         <button onClick={fresh}>Start again</button>
         <button onClick={() => skipTo("ready")}>Skip to everyone answered</button>
         <button onClick={() => skipTo("stuck")}>A group with no plan</button>
+        {problem && <p role="alert">{problem}</p>}
       </nav>
     </>
   );

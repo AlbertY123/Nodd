@@ -11,13 +11,29 @@
 
 **Nodd gets a group of friends to agree on a plan.** Everyone answers a few questions in private on their own phone. Then a few AI agents find one real place and time that works for all of them, without telling the group who's broke or who can't stand spicy food.
 
+**[Start a plan at getnodd.pages.dev](https://getnodd.pages.dev)** and send the link to your group chat. Nobody has to install anything or make an account.
+
+Or [watch the video](https://youtu.be/XK0ci4F5Z80). It's three and a half minutes.
+
+![Three phones. Someone starts a plan, then everyone marks when they're free and says the rest in private](docs/how-nodd-works.png)
+
 ![Four phones showing the same dinner plan. The top half of each ticket is identical and the coloured half is different on every phone](docs/four-phones.png)
 
 *Everyone gets the same plan. The coloured half only shows on your own phone.*
 
 I built it for the [DEV x Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02). I thought it was finished, then the traces showed me five problems I'd missed. They're [listed below](#what-the-traces-showed), and you can also [see everything I changed](https://github.com/AlbertY123/Nodd/compare/v0.5.0...v1.2.1).
 
-## Try it
+## Try it with your friends
+
+1. Go to [getnodd.pages.dev](https://getnodd.pages.dev), say what you're up for, and pick some days.
+2. Share the link. Your friends open it and answer on their own phones.
+3. Once everyone's in, press **Find our plan**. It takes about half a minute.
+
+There are no notifications, so keep the page open or come back to the same link.
+
+It's free until 7 January 2027 while the challenge is being judged. I'm paying for the searches, so there are 60 free plans, and the front page shows how many are left. If they run out, any plan that's already started can still finish. After that, whoever starts a plan can use their own OpenAI key. It's only used for that plan, only that plan's own storage has it, and it's deleted along with the plan two weeks after the last day you picked.
+
+## Run it on your computer
 
 You need [Node 24](https://nodejs.org) or newer, Google Chrome and an OpenAI API key.
 
@@ -39,10 +55,28 @@ One search uses about 1 cent of GPT-6 Luna. Web searches are extra, unless you a
 | `npm run demo` | For made-up people only. Prompts and answers go to Sentry, so you can read them in the traces |
 | `npm start` | For real people. Names, notes, prompts and answers stay out of Sentry |
 | `npm run wifi` | Same as `npm start`, but other phones on your Wi-Fi can join |
-| `npm test` | 32 tests. They don't need a key or the internet |
+| `npm test` | 35 tests. They don't need a key or the internet |
 | `npm run groups` | Runs 30 made-up groups, to compare one version with another in Sentry. Add `-- fresh` for the 12 groups I used below. It stops itself at $1 of model use |
 
 Sentry is optional. If you leave its two DSNs out of `.env`, nothing gets sent.
+
+## Host your own
+
+The public copy runs on Cloudflare's free plan. Each plan gets its own small server with its own database (a [Durable Object](https://developers.cloudflare.com/durable-objects/)), which sleeps when nobody's using it.
+
+1. Change the name in [`worker/front/wrangler.jsonc`](worker/front/wrangler.jsonc). That's your address, so `yourname` becomes `yourname.pages.dev`.
+2. Set how many plans you want to give away, and until when, at the bottom of [`wrangler.jsonc`](wrangler.jsonc).
+3. Make an OpenAI key just for this, with a hard spending limit. Put it in a file called `.env.live` as `OPENAI_API_KEY=...`. Your Tavily and Sentry values are read from `.env`.
+4. Sign in with `npx wrangler login`, then:
+
+```sh
+npx wrangler deploy
+npm run live:keys         # sends your keys to Cloudflare's secret storage
+npx wrangler pages project create yourname --production-branch main
+npm run live              # run this again whenever you change something
+```
+
+The number of plans is the app's limit, and it's checked when a plan starts. The spending limit on the OpenAI key is a separate, higher one, so nobody can run up a bill even if they get around the first.
 
 ## How it works
 
@@ -145,13 +179,15 @@ server/
   check.ts       the rules that don't use a model
   model.ts       the agent loop
   trace.ts       agent, tool and database spans
-  web.ts         web search, and opening pages safely
+  pages.ts       web search, and reading a page
+  web.ts         opening pages in Chrome, safely
+worker/          the same app on Cloudflare, and its limits
 web/             the phone app, and the page with four phones
 tools/           the made-up test groups
 test/            tests, with a scripted model instead of a real one
 ```
 
-It's TypeScript the whole way through: Node, Hono and SQLite on the server, React on the phones.
+It's TypeScript the whole way through: Node, Hono and SQLite on the server, React on the phones. On Cloudflare, each plan keeps its own SQLite database.
 
 ## What it can't do yet
 
@@ -159,7 +195,7 @@ It's TypeScript the whole way through: Node, Hono and SQLite on the server, Reac
 - Some searches are still slow. The slowest in my last full run was 98 seconds.
 - Prices and opening hours come from the web and can be wrong. **Where this comes from** on each plan shows which ones are estimates. Check before you go.
 - Travel times are estimated from distance.
-- It runs on one computer. I haven't set it up for hosting.
+- The public copy can't open pages in Chrome like the one on your computer does, so a few websites that need a real browser get skipped.
 
 Places are looked up with [Photon](https://photon.komoot.io), using data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
 

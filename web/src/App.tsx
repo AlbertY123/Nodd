@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import type { PhoneView, Rule, Spot } from "../../server/types.ts";
-import { api, planPath, seat, useLivePlan } from "./api.ts";
+import type { Free, PhoneView, Rule, Spot } from "../../server/types.ts";
+import { api, planPath, seat, ServerSaidNo, useLivePlan } from "./api.ts";
 import { Face, Logo, OnlyYou, Sheet } from "./bits.tsx";
 import { calendarFile, chatText } from "./share.ts";
 import { DayPicker, SpendSlider, TimePainter, WhereInput } from "./inputs.tsx";
@@ -38,6 +38,7 @@ function Message({ title, text, children }: { title: string; text: string; child
 function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsKey, setNeedsKey] = useState(false);
   const run = async (work: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
@@ -46,11 +47,12 @@ function useAction() {
       await work();
     } catch (e) {
       setError((e as Error).message);
+      if (e instanceof ServerSaidNo && e.needsKey) setNeedsKey(true);
     } finally {
       setBusy(false);
     }
   };
-  return { busy, run, error: error && <p className="error" role="alert">{error}</p> };
+  return { busy, run, needsKey, error: error && <p className="error" role="alert">{error}</p> };
 }
 
 const daysInWords = (days: PhoneView["plan"]["days"]) => {
@@ -62,11 +64,36 @@ const daysInWords = (days: PhoneView["plan"]["days"]) => {
 
 const IDEAS = ["Dinner", "Mini golf", "A gig", "Something outdoors"];
 
+/** Only on the public copy, where one person is paying for everybody's plans. */
+function FreeNote({ free }: { free: Free }) {
+  const until = new Date(Date.parse(free.until) - 24 * 60 * 60 * 1000).toLocaleDateString("en-AU", { day: "numeric", month: "long", timeZone: "UTC" });
+  return (
+    <div className="free">
+      <p><b>Nodd is free until {until}.</b> I'm paying for the searches. {free.left} of {free.of} free plans left.</p>
+      <div role="meter" aria-label="Free plans left" aria-valuemin={0} aria-valuemax={free.of} aria-valuenow={free.left}><i style={{ width: `${(free.left / free.of) * 100}%` }} /></div>
+    </div>
+  );
+}
+
+function KeyInput({ value, onChange }: { value: string; onChange: (key: string) => void }) {
+  return (
+    <div className="own-key">
+      <label htmlFor="own-key">Your OpenAI key</label>
+      <input id="own-key" type="password" value={value} onChange={(e) => onChange(e.target.value.trim())} placeholder="sk-..." autoComplete="off" spellCheck={false} maxLength={300} />
+      <p className="quiet">A plan costs about 10 cents. <a href="https://platform.openai.com/api-keys" target="_blank" rel="noreferrer">Make a key</a> just for this and give it a small limit. It's only used for this plan, and deleted with it.</p>
+    </div>
+  );
+}
+
 function Start({ onStarted }: { onStarted: (planId: string) => void }) {
   const [what, setWhat] = useState("");
   const [where, setWhere] = useState<Spot | null>(null);
   const [days, setDays] = useState<string[]>([]);
-  const { busy, run, error } = useAction();
+  const [free, setFree] = useState<Free | null>(null);
+  const [key, setKey] = useState("");
+  const { busy, run, error, needsKey } = useAction();
+  useEffect(() => void api.free().then(setFree, () => {}), []);
+  const askForKey = needsKey || free?.left === 0;
   return (
     <main className="screen">
       <header><Logo /></header>
@@ -82,11 +109,14 @@ function Start({ onStarted }: { onStarted: (planId: string) => void }) {
         <p className="label">Which days could work? <span className="quiet">Up to four</span></p>
         <DayPicker value={days} onChange={setDays} />
       </div>
+      {askForKey && !needsKey && <p className="lead">The free plans have run out. You can still use Nodd with your own OpenAI key.</p>}
+      {askForKey && <KeyInput value={key} onChange={setKey} />}
       <footer>
         {error}
-        <button className="main" disabled={what.trim().length < 2 || !where || !days.length || busy} onClick={() => run(async () => onStarted((await api.create(what, where!, days)).planId))}>
+        <button className="main" disabled={what.trim().length < 2 || !where || !days.length || busy || (free?.left === 0 && !key)} onClick={() => run(async () => onStarted((await api.create(what, where!, days, askForKey ? key : "")).planId))}>
           Start a plan
         </button>
+        {free && free.left > 0 && <FreeNote free={free} />}
       </footer>
     </main>
   );
@@ -116,13 +146,18 @@ function Plan({ planId, justStarted }: { planId: string; justStarted: boolean })
   return <Waiting planId={planId} view={view} />;
 }
 
-function CopyLink({ planId }: { planId: string }) {
+function CopyLink({ planId, about }: { planId: string; about: string }) {
   const link = location.origin + planPath(planId);
+  // Opens the phone's own share menu. Closing it without picking anyone isn't an error.
+  const share = () => navigator.share({ title: "Nodd", text: `${about}? Say what works for you:`, url: link }).catch(() => {});
   return (
-    <div className="copy">
-      <span id="share-link">{link.replace(/^https?:\/\//, "")}</span>
-      <CopyButton text={link} label="Copy" />
-    </div>
+    <>
+      <div className="copy">
+        <span id="share-link">{link.replace(/^https?:\/\//, "")}</span>
+        <CopyButton text={link} label="Copy" />
+      </div>
+      {!seat && "share" in navigator && <button className="second" onClick={share}>Share the link</button>}
+    </>
   );
 }
 function CopyButton({ text, label, className }: { text: string; label: string; className?: string }) {
@@ -140,7 +175,7 @@ function Share({ planId, view, onDone }: { planId: string; view: PhoneView; onDo
       <header><Logo /></header>
       <h1>Drop this in the group chat.</h1>
       <p className="lead">{view.plan.what}, around {view.plan.where}. Your friends open the link. There's nothing to install.</p>
-      <CopyLink planId={planId} />
+      <CopyLink planId={planId} about={`${view.plan.what}, around ${view.plan.where}`} />
       <footer><button className="main" onClick={onDone}>Now answer yours</button></footer>
     </main>
   );
@@ -250,6 +285,21 @@ function Questions({ planId, view }: { planId: string; view: PhoneView }) {
   );
 }
 
+/** The free plans ran out part way through. Everyone's answers are still there, so one key is all it needs. */
+function AddKey({ planId, starter }: { planId: string; starter: string | null }) {
+  const [key, setKey] = useState("");
+  const { busy, run, error } = useAction();
+  if (starter) return <p className="quiet">The free searches have run out. {starter} can add their own OpenAI key to finish this plan. Everyone's answers are saved.</p>;
+  return (
+    <>
+      <p>The free searches have run out. Everyone's answers are saved, and your own OpenAI key will finish this plan.</p>
+      <KeyInput value={key} onChange={setKey} />
+      {error}
+      <button className="main" disabled={!key || busy} onClick={() => run(() => api.useKey(planId, key))}>{busy ? "Checking..." : "Use this key"}</button>
+    </>
+  );
+}
+
 // ---------- 4. waiting and working ----------
 
 function Waiting({ planId, view }: { planId: string; view: PhoneView }) {
@@ -268,12 +318,14 @@ function Waiting({ planId, view }: { planId: string; view: PhoneView }) {
         ))}
       </ul>
       <footer>
-        {view.plan.problem && <p className="error" role="alert">{view.plan.problem}</p>}
+        {view.plan.problem && !view.plan.needsKey && <p className="error" role="alert">{view.plan.problem}</p>}
         {error}
-        {view.me!.starter ? (
+        {view.plan.needsKey ? (
+          <AddKey planId={planId} starter={view.me!.starter ? null : starter} />
+        ) : view.me!.starter ? (
           <>
             <p className="quiet">{everyone ? "Is that the whole group? Then you're ready." : "Still missing someone? Send the link again."}</p>
-            <CopyLink planId={planId} />
+            <CopyLink planId={planId} about={`${view.plan.what}, around ${view.plan.where}`} />
             <button className="main" disabled={!everyone || busy} onClick={() => run(() => api.find(planId))}>Find our plan</button>
           </>
         ) : (

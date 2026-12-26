@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PhoneView, Rule, Spot } from "../../server/types.ts";
+import type { Free, PhoneView, Rule, Spot } from "../../server/types.ts";
 import { endTap, traceShown, traceTap } from "./sentry.ts";
 
 /** The four-phone page gives each copy of the app its own seat, so four friends can share one browser. */
@@ -8,6 +8,15 @@ export const keyFor = (planId: string, who: string | null) => `nodd:${planId}:${
 export const planPath = (planId: string) => `/p/${planId}`;
 
 const token = (planId: string) => localStorage.getItem(keyFor(planId, seat));
+
+/** `needsKey` means the free plans have run out, and their own OpenAI key would fix it. */
+export class ServerSaidNo extends Error {
+  needsKey: boolean;
+  constructor(message: string, needsKey: boolean) {
+    super(message);
+    this.needsKey = needsKey;
+  }
+}
 
 async function call<T>(method: string, path: string, planId?: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const mine = planId ? token(planId) : null;
@@ -24,14 +33,16 @@ async function call<T>(method: string, path: string, planId?: string, body?: unk
     throw new Error("No connection. Check your internet and try again.");
   }
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+  if (!response.ok) throw new ServerSaidNo(data.error ?? "Something went wrong. Try again.", data.needsKey === true);
   return data as T;
 }
 
 export const api = {
   where: (query: string, signal: AbortSignal) => call<{ spots: Spot[] }>("POST", "/where", undefined, { query }, signal),
-  async create(what: string, where: Spot, days: string[]) {
-    const made = await call<{ planId: string; starterKey: string }>("POST", "/plans", undefined, { what, where, days });
+  free: () => call<Free | null>("GET", "/free"),
+  useKey: (planId: string, key: string) => call("POST", `/plans/${planId}/key`, planId, { key }),
+  async create(what: string, where: Spot, days: string[], key: string) {
+    const made = await call<{ planId: string; starterKey: string }>("POST", "/plans", undefined, { what, where, days, ...(key ? { key } : {}) });
     localStorage.setItem(`${keyFor(made.planId, seat)}:starter`, made.starterKey);
     return made;
   },
@@ -66,9 +77,10 @@ export function useLivePlan(planId: string, version: number) {
     let stopped = false;
     let heard = false;
     let failures = 0;
+    const hello = () => socket!.send(JSON.stringify({ planId, token: token(planId) }));
     const connect = () => {
-      socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live`);
-      socket.onopen = () => socket!.send(JSON.stringify({ planId, token: token(planId) }));
+      socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/live/${planId}`);
+      socket.onopen = hello;
       socket.onmessage = (event) => {
         heard = true;
         failures = 0;
@@ -81,9 +93,20 @@ export function useLivePlan(planId: string, version: number) {
         retry = setTimeout(connect, Math.min(500 * failures, 4000));
       };
     };
+    // A locked phone can lose its connection without noticing. Ask again whenever someone comes back to the page.
+    const wake = () => {
+      if (document.visibilityState !== "visible") return;
+      if (socket?.readyState === WebSocket.OPEN) hello();
+      else if (socket?.readyState !== WebSocket.CONNECTING) {
+        clearTimeout(retry);
+        connect();
+      }
+    };
+    document.addEventListener("visibilitychange", wake);
     connect();
     return () => {
       stopped = true;
+      document.removeEventListener("visibilitychange", wake);
       clearTimeout(retry);
       socket?.close();
     };

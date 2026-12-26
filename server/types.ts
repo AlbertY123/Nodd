@@ -96,6 +96,8 @@ export interface PhoneView {
     change: Change | null;
     tooFew: boolean;
     problem: string | null;
+    /** Nobody is paying for this plan any more, so the starter is asked for their own OpenAI key. */
+    needsKey: boolean;
   };
   me: {
     name: string;
@@ -114,3 +116,6 @@ export interface PhoneView {
   /** Lets each phone add "plan shown" to the same Sentry trace. */
   trace: { sentryTrace: string; baggage: string } | null;
 }
+
+/** What the public copy is still giving away. */
+export interface Free { left: number; of: number; until: string }
