@@ -24,5 +24,5 @@
     { "name": "NEW_PLANS", "namespace_id": "4602", "simple": { "limit": 8, "period": 60 } }
   ],
   // What the public copy gives away. The OpenAI key has its own, higher limit and expires a little later, so anyone who's started can finish.
-  "vars": { "NODD_ENVIRONMENT": "live", "FREE_PLANS": "60", "FREE_PLANS_EACH_A_DAY": "5", "FREE_UNTIL": "2027-01-08T12:00:00Z" }
+  "vars": { "NODD_ENVIRONMENT": "live", "FREE_PLANS": "150", "FREE_PLANS_EACH_A_DAY": "5", "FREE_UNTIL": "2027-01-08T12:00:00Z" }
 }

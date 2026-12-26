@@ -31,7 +31,7 @@ I built it for the [DEV x Sentry Agent Tracing Challenge](https://dev.to/challen
 
 There are no notifications, so keep the page open or come back to the same link.
 
-It's free until 7 January 2027 while the challenge is being judged. I'm paying for the searches, so there are 60 free plans, and the front page shows how many are left. If they run out, any plan that's already started can still finish. After that, whoever starts a plan can use their own OpenAI key. It's only used for that plan, only that plan's own storage has it, and it's deleted along with the plan two weeks after the last day you picked.
+It's free until 7 January 2027 while the challenge is being judged. I'm paying for the searches, so there are 150 free plans, and the front page shows how many are left. If they run out, any plan that's already started can still finish. After that, whoever starts a plan can use their own OpenAI key. It's only used for that plan, only that plan's own storage has it, and it's deleted along with the plan two weeks after the last day you picked.
 
 The public copy doesn't send anything to Sentry. All the traces below come from made-up groups on my own computer.
 
